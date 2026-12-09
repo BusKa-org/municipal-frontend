@@ -7,6 +7,7 @@
 import { api } from '../api/client';
 import { requestLocationPermission } from '../features/map/hooks/useLocationPermission';
 import { manterTelaAcesa } from '../utils/telaAcesa';
+import { Storage } from '../utils/storage';
 import {
   INTERVALO_ENVIO_MS,
   PRAZO_RESPOSTA_MS,
@@ -46,6 +47,9 @@ try {
     Geolocation = navigator.geolocation;
   }
 }
+
+// Sessão gravada no aparelho para sobreviver ao app ser morto pelo sistema.
+const CHAVE_SESSAO_SALVA = 'compartilhamento_em_andamento';
 
 let sessao: Sessao | null = null;
 let ultimaLeitura: Leitura | null = null;
@@ -158,6 +162,7 @@ export async function iniciarCompartilhamento(
     opcoes,
   );
   const temporizador = setInterval(enviarAgora, INTERVALO_ENVIO_MS);
+  Storage.setItem(CHAVE_SESSAO_SALVA, { viagemId, destino });
   sessao = {
     viagemId,
     destino,
@@ -180,6 +185,7 @@ export async function pararCompartilhamento(
   const atual = sessao;
   if (!atual) return;
   sessao = null;
+  Storage.removeItem(CHAVE_SESSAO_SALVA);
   motivoDaUltimaParada = motivo;
   clearInterval(atual.temporizador);
   if (atual.prazoDaResposta) clearTimeout(atual.prazoDaResposta);
@@ -211,6 +217,25 @@ export type EstadoColaborativo = {
 export async function buscarEstado(viagemId: string): Promise<EstadoColaborativo> {
   const resposta = await api.get<EstadoColaborativo>(`/viagens/${viagemId}/colaborativa`);
   return resposta.data;
+}
+
+// O Android de alguns fabricantes mata o app em segundo plano e a sessão some da memória. Ao abrir o
+// app de novo, retoma o compartilhamento que o aluno não parou, se a viagem ainda aceitar.
+export async function retomarCompartilhamento(): Promise<void> {
+  if (sessao) return;
+  const salva = await Storage.getItem(CHAVE_SESSAO_SALVA);
+  if (!salva || !salva.viagemId) return;
+  let estado: EstadoColaborativo;
+  try {
+    estado = await buscarEstado(salva.viagemId);
+  } catch {
+    return; // sem rede agora: tenta na próxima abertura
+  }
+  if (estado.ativa && estado.pode_compartilhar) {
+    await iniciarCompartilhamento(salva.viagemId, estado.destino ?? salva.destino ?? null);
+    return;
+  }
+  Storage.removeItem(CHAVE_SESSAO_SALVA);
 }
 
 export async function pedirLocalizacao(viagemId: string): Promise<{ avisados: number; motivo?: string }> {

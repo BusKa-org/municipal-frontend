@@ -1,6 +1,7 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import {Platform} from 'react-native';
 import DashboardAluno from '../screens/Aluno/DashboardAluno';
+import { retomarCompartilhamento } from '../services/compartilharLocalizacao';
 import SelecaoRotas from '../screens/Aluno/SelecaoRotas';
 import RotaAluno from '../screens/Aluno/RotaAluno';
 import ConfigNotificacoes from '../screens/ConfigNotificacoes';
@@ -32,6 +33,11 @@ if (!isWeb) {
 }
 
 const AlunoNavigator = () => {
+  // App reaberto depois de o sistema matá-lo no meio de um compartilhamento.
+  useEffect(() => {
+    retomarCompartilhamento();
+  }, []);
+
   // Se estiver na web ou React Navigation não estiver disponível, usa navegação simples
   if (isWeb || !createNativeStackNavigator) {
     return (
