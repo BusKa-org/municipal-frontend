@@ -20,7 +20,7 @@ import {
   responderChegada,
 } from '../services/compartilharLocalizacao';
 import type { EstadoColaborativo } from '../services/compartilharLocalizacao';
-import { avisoSemCompartilhamento } from '../utils/colaborativa';
+import { avisoSemCompartilhamento, mensagemDoPedido } from '../utils/colaborativa';
 import { abrirAjustesDeBateria, bateriaRestringida } from '../services/servicoViagem';
 
 const RELER_ESTADO_MS = 20_000;
@@ -103,10 +103,9 @@ const CompartilharLocalizacao: React.FC<Props> = ({ viagemId }) => {
   const pedir = async () => {
     setOcupado(true);
     try {
-      const resposta = await pedirLocalizacao(viagemId);
-      if (resposta.avisados > 0) toast.success(`Avisamos ${resposta.avisados} colega(s) da viagem.`);
-      else if (resposta.motivo === 'recente') toast.info('Já pedimos há pouco. Dá para pedir de novo em alguns minutos.');
-      else toast.info('Não há outros colegas confirmados para avisar.');
+      const resultado = mensagemDoPedido(await pedirLocalizacao(viagemId));
+      if (resultado.tipo === 'success') toast.success(resultado.texto);
+      else toast.info(resultado.texto);
     } catch {
       toast.warning('Não foi possível pedir agora. Tente de novo.');
     } finally {

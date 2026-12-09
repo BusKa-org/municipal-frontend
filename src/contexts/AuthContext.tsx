@@ -12,6 +12,7 @@ import { userService } from '../services/userService';
 import { parseApiError, requiresReauth, errorLogger } from '../utils/errors';
 import { ErrorCode } from '../utils/errors/errorTypes';
 import { usePushNotifications } from '../hooks/usePushNotifications';
+import { abrirViagemDoAviso } from '../services/abrirViagemDoAviso';
 import { useToast } from '../components/Toast';
 import {
   biometriaDisponivel,
@@ -116,7 +117,15 @@ export const AuthProvider = ({ children }: AuthProviderProps): JSX.Element => {
     }
   }, [toast]);
 
-  usePushNotifications(isAuthenticated, handleForegroundMessage);
+  // Demo: toque nos avisos do ônibus abre a viagem (e, na previsão, já pede a localização).
+  const handleNotificationTap = useCallback(
+    (mensagem: { data?: Record<string, string> } | null) => {
+      void abrirViagemDoAviso(mensagem, toast);
+    },
+    [toast],
+  );
+
+  usePushNotifications(isAuthenticated, handleForegroundMessage, handleNotificationTap);
 
   // Telemetria de uso: começa com a sessão. Ao sair da conta, logout() manda o que sobrou e desliga.
   useEffect(() => {

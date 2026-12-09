@@ -52,3 +52,22 @@ export function proximoContador(contador, dentro) {
 export function devePerguntarSeChegou({ contador, silenciadoAte, agoraMs }) {
   return contador >= LEITURAS_NO_DESTINO && agoraMs >= silenciadoAte;
 }
+
+// Texto do toast depois de pedir a localização aos colegas (botão do cartão ou toque no aviso).
+export const mensagemDoPedido = resposta => {
+  if (resposta && resposta.avisados > 0) {
+    return { tipo: 'success', texto: `Avisamos ${resposta.avisados} colega(s) que estão no ônibus.` };
+  }
+  if (resposta && resposta.motivo === 'recente') {
+    return { tipo: 'info', texto: 'Já pedimos há pouco. Dá para pedir de novo em alguns minutos.' };
+  }
+  return { tipo: 'info', texto: 'Ainda não há colegas no ônibus para avisar.' };
+};
+
+// Push que abre a viagem ao ser tocado. `pedir` diz se o toque já pede a localização aos colegas.
+export const acaoDoAviso = dados => {
+  if (!dados || !dados.viagem_id) return null;
+  if (dados.tipo === 'previsao_onibus') return { viagemId: dados.viagem_id, pedir: true };
+  if (dados.tipo === 'pedido_localizacao') return { viagemId: dados.viagem_id, pedir: false };
+  return null;
+};

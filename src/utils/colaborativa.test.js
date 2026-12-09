@@ -7,6 +7,8 @@ import {
   estaPertoDoDestino,
   leituraDeveSerEnviada,
   proximoContador,
+  acaoDoAviso,
+  mensagemDoPedido,
 } from './colaborativa';
 
 test('erros de viagem e permissão encerram, erro de rede e de servidor não', () => {
@@ -57,4 +59,32 @@ test('pergunta se chegou só com 2 envios seguidos perto e fora do silêncio', (
   expect(devePerguntarSeChegou({ contador: 2, silenciadoAte: 0, agoraMs: 10 })).toBe(true);
   expect(devePerguntarSeChegou({ contador: 5, silenciadoAte: 100, agoraMs: 10 })).toBe(false);
   expect(devePerguntarSeChegou({ contador: 5, silenciadoAte: 100, agoraMs: 100 })).toBe(true);
+});
+
+describe('mensagemDoPedido', () => {
+  it('conta quantos colegas foram avisados', () => {
+    expect(mensagemDoPedido({ avisados: 2 })).toEqual({
+      tipo: 'success',
+      texto: 'Avisamos 2 colega(s) que estão no ônibus.',
+    });
+  });
+  it('explica o pedido recente e a falta de colegas a bordo', () => {
+    expect(mensagemDoPedido({ avisados: 0, motivo: 'recente' }).texto).toMatch('Já pedimos');
+    expect(mensagemDoPedido({ avisados: 0, motivo: 'ninguem_no_onibus' }).texto).toBe(
+      'Ainda não há colegas no ônibus para avisar.',
+    );
+  });
+});
+
+describe('acaoDoAviso', () => {
+  it('o aviso de previsão abre a viagem e já pede a localização', () => {
+    expect(acaoDoAviso({ tipo: 'previsao_onibus', viagem_id: 'v1' })).toEqual({ viagemId: 'v1', pedir: true });
+  });
+  it('o pedido de um colega só abre a viagem', () => {
+    expect(acaoDoAviso({ tipo: 'pedido_localizacao', viagem_id: 'v1' })).toEqual({ viagemId: 'v1', pedir: false });
+  });
+  it('outros avisos não abrem nada', () => {
+    expect(acaoDoAviso({ tipo: 'aviso' , viagem_id: 'v1' })).toBeNull();
+    expect(acaoDoAviso(undefined)).toBeNull();
+  });
 });
