@@ -121,7 +121,8 @@ const CompletarCadastro = ({navigation, route}) => {
   }
 
   const pedeTelefone = !convite.telefone;
-  const menor = ehMenor(form.dataNascimento);
+  const pedeResponsavel = convite.pedeResponsavel !== false;
+  const menor = pedeResponsavel && ehMenor(form.dataNascimento);
 
   const mudar = (campo, valor) => {
     camposEditados.current[campo] = true;
@@ -142,7 +143,7 @@ const CompletarCadastro = ({navigation, route}) => {
 
   const concluir = async () => {
     if (loading) return;
-    const formCompleto = {...form, pedeTelefone};
+    const formCompleto = {...form, pedeTelefone, pedeResponsavel};
     const novosErros = validarCadastro(formCompleto);
     setErros(novosErros);
     if (Object.keys(novosErros).length > 0) return;

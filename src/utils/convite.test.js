@@ -77,6 +77,12 @@ describe('validarCadastro', () => {
     expect(validarCadastro(completo)).toEqual({});
   });
 
+  it('na demo sem responsável o menor não precisa dos dados dele', () => {
+    const menor = {...formBase(), dataNascimento: anoAtras(16), pedeResponsavel: false};
+    expect(validarCadastro(menor)).toEqual({});
+    expect(montarPayloadAceite('123456', menor).nome_responsavel).toBeUndefined();
+  });
+
   it('exige telefone só quando o convite não trouxe', () => {
     expect(validarCadastro({...formBase(), pedeTelefone: true}).telefone).toBeDefined();
     expect(validarCadastro({...formBase(), pedeTelefone: true, telefone: '(83) 99999-9999'})).toEqual({});

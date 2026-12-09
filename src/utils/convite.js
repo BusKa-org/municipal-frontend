@@ -41,7 +41,7 @@ export const validarCadastro = form => {
     erros.telefone = 'Telefone inválido.';
   }
 
-  if (idade !== null && idade < 18) {
+  if (form.pedeResponsavel !== false && idade !== null && idade < 18) {
     if (form.nomeResponsavel.trim().length < 3) {
       erros.nomeResponsavel = 'Nome do responsável é obrigatório.';
     }
@@ -106,7 +106,7 @@ export const montarPayloadAceite = (pin, form) => {
     payload.telefone = onlyDigits(form.telefone);
   }
 
-  if (ehMenor(form.dataNascimento)) {
+  if (form.pedeResponsavel !== false && ehMenor(form.dataNascimento)) {
     payload.nome_responsavel = form.nomeResponsavel.trim();
     payload.cpf_responsavel = onlyDigits(form.cpfResponsavel);
     payload.email_responsavel = form.emailResponsavel.trim().toLowerCase();

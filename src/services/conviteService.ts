@@ -6,6 +6,8 @@ export interface ConviteInfo {
   telefone: string | null;
   instituicao: { id: string; nome: string } | null;
   rota: { id: string; nome: string } | null;
+  // false na demo com DISPENSAR_RESPONSAVEL: o menor entra sem os dados do responsável.
+  pedeResponsavel: boolean;
 }
 
 export interface ValidarConviteResponse {
@@ -24,6 +26,7 @@ interface ValidarConviteApi {
   rota_nome: string | null;
   termos_versao: string;
   termos_texto: string;
+  pede_responsavel?: boolean;
 }
 
 export interface AceitarConviteResponse {
@@ -48,6 +51,7 @@ export const conviteService = {
         telefone: d.telefone,
         instituicao: d.instituicao_id ? { id: d.instituicao_id, nome: d.instituicao_nome || '' } : null,
         rota: d.rota_id ? { id: d.rota_id, nome: d.rota_nome || '' } : null,
+        pedeResponsavel: d.pede_responsavel !== false,
       },
       termos: { versao: d.termos_versao, texto: d.termos_texto },
     };
