@@ -1,6 +1,7 @@
 import { registrarAcao } from '../utils/telemetriaFila';
 import { useCallback, useEffect, useState } from 'react';
 import { alunoService } from '../services';
+import { pedirPermissaoDeNotificacao } from '../services/servicoViagem';
 import { useToast } from '../components/Toast';
 import type { Escolha, PontoEscolha } from '../components/EscolhaPontoSheet';
 import type { EscolhaPontos } from '../services/alunoService';
@@ -84,6 +85,8 @@ export function usePresencaViagem(
       if (confirmar) setPedirEscolha(false);
       setFolha(null);
       toast.success(confirmar ? 'Presença confirmada!' : 'Presença cancelada.');
+      // Confirmou: é quando o lembrete e o aviso de chegada passam a importar.
+      if (confirmar) pedirPermissaoDeNotificacao();
       aoMudar?.(confirmar);
       return true;
     } catch (e) {

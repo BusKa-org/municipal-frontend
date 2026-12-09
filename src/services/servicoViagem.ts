@@ -81,6 +81,17 @@ export async function iniciarServicoViagem(): Promise<ResultadoServico> {
   }
 }
 
+// Android 13 ou mais novo não mostra notificação sem esta permissão, e a biblioteca de push não a
+// pede no Android. Janela nativa do sistema; quem já respondeu "não" duas vezes não é perguntado de novo.
+export async function pedirPermissaoDeNotificacao(): Promise<void> {
+  if (Platform.OS !== 'android' || Number(Platform.Version) < 33) return;
+  try {
+    await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.POST_NOTIFICATIONS);
+  } catch {
+    // sem a permissão o app segue; só os avisos não aparecem
+  }
+}
+
 // Android com economia de bateria ligada para o app: com a tela bloqueada o sistema pode parar o envio.
 export async function bateriaRestringida(): Promise<boolean> {
   if (Platform.OS !== 'android') return false;
