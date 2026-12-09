@@ -2,7 +2,7 @@
  * Serviço em primeiro plano do Android: mantém o app vivo durante a viagem para o envio
  * de posição continuar com a tela apagada. iOS tem desenho próprio depois (no-op aqui).
  */
-import { Linking, PermissionsAndroid, Platform } from 'react-native';
+import { Linking, NativeModules, PermissionsAndroid, Platform } from 'react-native';
 import { aguardarCondicao } from '../utils/aguardarCondicao';
 import { tratarMensagemDemanda } from '../utils/demandaLocalizacao';
 import { lerToken } from '../utils/tokenSeguro';
@@ -93,6 +93,13 @@ export async function bateriaRestringida(): Promise<boolean> {
 }
 
 export async function abrirAjustesDeBateria(): Promise<void> {
+  // Primeiro a janela direta do sistema (um toque); sem ela, a lista geral de otimização de bateria.
+  try {
+    const modulo = NativeModules.Bateria;
+    if (modulo && (await modulo.pedirSemRestricao())) return;
+  } catch {
+    // segue para a lista geral
+  }
   try {
     const notifee = require('@notifee/react-native').default;
     await notifee.openBatteryOptimizationSettings();

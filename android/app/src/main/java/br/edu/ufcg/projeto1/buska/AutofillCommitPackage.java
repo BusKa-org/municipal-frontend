@@ -13,7 +13,7 @@ public class AutofillCommitPackage implements ReactPackage {
 
   @Override
   public List<NativeModule> createNativeModules(ReactApplicationContext context) {
-    return Arrays.<NativeModule>asList(new AutofillCommitModule(context), new TelaAcesaModule(context));
+    return Arrays.<NativeModule>asList(new AutofillCommitModule(context), new TelaAcesaModule(context), new BateriaModule(context));
   }
 
   @Override

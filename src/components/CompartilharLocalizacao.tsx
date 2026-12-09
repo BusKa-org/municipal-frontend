@@ -21,6 +21,7 @@ import {
 } from '../services/compartilharLocalizacao';
 import type { EstadoColaborativo } from '../services/compartilharLocalizacao';
 import { avisoSemCompartilhamento } from '../utils/colaborativa';
+import { abrirAjustesDeBateria, bateriaRestringida } from '../services/servicoViagem';
 
 const RELER_ESTADO_MS = 20_000;
 
@@ -80,6 +81,9 @@ const CompartilharLocalizacao: React.FC<Props> = ({ viagemId }) => {
       const resultado = await iniciarCompartilhamento(viagemId, estado.destino ?? null);
       if (resultado === 'sem-permissao') toast.warning('Permita o acesso à localização para compartilhar.');
       if (resultado === 'sem-gps') toast.warning('Este aparelho não informa a localização.');
+      // Com a economia de bateria ligada, o Android (e mais ainda Xiaomi, Samsung, Motorola) pode
+      // parar o envio com o app fechado. Pede na hora, pela janela de um toque do sistema.
+      if (resultado === 'ok' && (await bateriaRestringida())) await abrirAjustesDeBateria();
     } finally {
       setOcupado(false);
       buscar();
