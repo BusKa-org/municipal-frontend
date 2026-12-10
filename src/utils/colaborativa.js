@@ -58,6 +58,9 @@ export const mensagemDoPedido = resposta => {
   if (resposta && resposta.avisados > 0) {
     return { tipo: 'success', texto: `Avisamos ${resposta.avisados} colega(s) que estão no ônibus.` };
   }
+  if (resposta && resposta.motivo === 'encerrada') {
+    return { tipo: 'info', texto: 'Esta viagem já terminou.' };
+  }
   if (resposta && resposta.motivo === 'compartilhando') {
     return { tipo: 'info', texto: 'Um colega já está compartilhando. Veja o ônibus no mapa.' };
   }

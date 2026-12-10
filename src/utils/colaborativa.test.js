@@ -70,6 +70,7 @@ describe('mensagemDoPedido', () => {
   });
   it('explica o pedido recente e a falta de colegas a bordo', () => {
     expect(mensagemDoPedido({ avisados: 0, motivo: 'recente' }).texto).toMatch('Já pedimos');
+    expect(mensagemDoPedido({ avisados: 0, motivo: 'encerrada' }).texto).toBe('Esta viagem já terminou.');
     expect(mensagemDoPedido({ avisados: 0, motivo: 'compartilhando' }).texto).toBe(
       'Um colega já está compartilhando. Veja o ônibus no mapa.',
     );
