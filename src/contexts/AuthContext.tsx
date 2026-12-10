@@ -13,6 +13,7 @@ import { parseApiError, requiresReauth, errorLogger } from '../utils/errors';
 import { ErrorCode } from '../utils/errors/errorTypes';
 import { usePushNotifications } from '../hooks/usePushNotifications';
 import { abrirViagemDoAviso } from '../services/abrirViagemDoAviso';
+import { acaoDoAviso } from '../utils/colaborativa';
 import { useToast } from '../components/Toast';
 import {
   biometriaDisponivel,
@@ -109,11 +110,21 @@ export const AuthProvider = ({ children }: AuthProviderProps): JSX.Element => {
 
   const toast = useToast();
 
-  const handleForegroundMessage = useCallback(({ title, body }) => {
+  const handleForegroundMessage = useCallback(({ title, body, remoteMessage }) => {
     const texto = textoDoAviso({ title, body });
     if (texto) {
       registrarAcao('push_recebido_com_app_aberto');
-      toast.info(texto, 5000);
+      // Avisos do ônibus: tocar no aviso faz o mesmo que tocar na notificação.
+      if (acaoDoAviso(remoteMessage?.data)) {
+        toast.showToast({
+          type: 'info',
+          message: texto,
+          duration: 8000,
+          onPress: () => void abrirViagemDoAviso(remoteMessage, toast),
+        });
+      } else {
+        toast.info(texto, 5000);
+      }
     }
   }, [toast]);
 

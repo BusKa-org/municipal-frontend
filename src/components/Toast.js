@@ -53,13 +53,14 @@ export const ToastProvider = ({ children }) => {
     }).start(() => setToast(null));
   }, [fadeAnim]);
 
-  const showToast = useCallback(({ type = 'info', message, duration = 3000 }) => {
+  // `onPress` deixa o aviso tocável (ex.: push recebido com o app aberto).
+  const showToast = useCallback(({ type = 'info', message, duration = 3000, onPress }) => {
     // Clear any existing timeout
     if (timeoutRef.current) {
       clearTimeout(timeoutRef.current);
     }
 
-    setToast({ type, message });
+    setToast({ type, message, onPress });
     if (type === 'success') haptico('sucesso');
     else if (type === 'error') haptico('erro');
     
@@ -128,9 +129,22 @@ export const ToastProvider = ({ children }) => {
           accessibilityLabel={toast.message}
         >
           <Icon name={config.icon} size="sm" color={config.iconColor} />
-          <Text style={[styles.toastMessage, { color: config.iconColor }]}>
-            {toast.message}
-          </Text>
+          {toast.onPress ? (
+            <TouchableOpacity
+              style={styles.toastToque}
+              onPress={() => {
+                hideToast();
+                toast.onPress();
+              }}
+              accessibilityRole="button"
+              accessibilityLabel={toast.message}>
+              <Text style={[styles.toastMessage, { color: config.iconColor }]}>{toast.message}</Text>
+            </TouchableOpacity>
+          ) : (
+            <Text style={[styles.toastMessage, { color: config.iconColor }]}>
+              {toast.message}
+            </Text>
+          )}
           <TouchableOpacity 
             onPress={hideToast}
             accessible={true}
@@ -168,6 +182,9 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
     ...shadows.lg,
     zIndex: 9999,
+  },
+  toastToque: {
+    flex: 1,
   },
   toastMessage: {
     ...textStyles.body,

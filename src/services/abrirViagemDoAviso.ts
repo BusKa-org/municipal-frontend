@@ -11,14 +11,23 @@ import { pedirLocalizacao } from './compartilharLocalizacao';
 
 // O Toast.js tipa os métodos só como Function (JSDoc).
 type Toast = Record<'success' | 'info' | 'warning', Function>;
+type Mensagem = { messageId?: string; data?: Record<string, string> };
+
+// O mesmo aviso pode chegar de novo (getInitialNotification volta a responder depois de um novo
+// login na mesma sessão do app): cada um é tratado uma vez só.
+const jaTratados = new Set<string>();
 type Rota = { id?: string };
 
 export async function abrirViagemDoAviso(
-  mensagem: { data?: Record<string, string> } | null | undefined,
+  mensagem: Mensagem | null | undefined,
   toast: Toast,
 ): Promise<void> {
   const acao = acaoDoAviso(mensagem?.data);
   if (!acao) return;
+  if (mensagem?.messageId) {
+    if (jaTratados.has(mensagem.messageId)) return;
+    jaTratados.add(mensagem.messageId);
+  }
   try {
     // App aberto pelo toque: a navegação pode ainda não estar montada.
     const pronta = await aguardarCondicao({

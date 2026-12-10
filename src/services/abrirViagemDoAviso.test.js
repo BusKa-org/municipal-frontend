@@ -41,3 +41,10 @@ test('outros avisos não fazem nada', async () => {
   await abrirViagemDoAviso({ data: { tipo: 'lembrete' } }, toast());
   expect(mockNavegacao.navigate).not.toHaveBeenCalled();
 });
+
+test('o mesmo aviso tocado duas vezes só pede uma vez', async () => {
+  const aviso = { messageId: 'm-1', data: { tipo: 'previsao_onibus', viagem_id: 'v1' } };
+  await abrirViagemDoAviso(aviso, toast());
+  await abrirViagemDoAviso(aviso, toast());
+  expect(pedirLocalizacao).toHaveBeenCalledTimes(1);
+});
