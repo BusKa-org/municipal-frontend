@@ -5,6 +5,8 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export const PIN_TAMANHO = 6;
 
+export const emailPareceValido = email => EMAIL_RE.test((email || '').trim());
+
 export const ehMenor = dataNascimento => {
   const idade = calcAge(dataNascimento);
   return idade !== null && idade < 18;

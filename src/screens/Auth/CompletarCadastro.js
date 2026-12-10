@@ -43,7 +43,8 @@ const FORM_VAZIO = {
 const CompletarCadastro = ({navigation, route}) => {
   const {login} = useAuth();
   const params = (route && route.params) || {};
-  const {token, pin, convite, termos} = params;
+  // token: veio pelo link do e-mail. email: veio pelo app (Recebi um convite), com e-mail e PIN.
+  const {token, email, pin, convite, termos} = params;
 
   const [form, setForm] = useState(FORM_VAZIO);
   const [erros, setErros] = useState({});
@@ -90,7 +91,7 @@ const CompletarCadastro = ({navigation, route}) => {
   const irParaLogin = mensagem => navigation.navigate('Login', mensagem ? {message: mensagem} : {});
 
   // Chegou sem passar pelo PIN (ex.: refresh): volta ao fluxo do link.
-  if (!token || !pin || !convite) {
+  if ((!token && !email) || !pin || !convite) {
     return (
       <ConviteShell>
         <ConviteEncerrado
@@ -151,7 +152,11 @@ const CompletarCadastro = ({navigation, route}) => {
     setLoading(true);
     setErroGeral('');
     try {
-      const resposta = await conviteService.aceitar(token, montarPayloadAceite(pin, formCompleto));
+      // Funil: onde o cadastro foi concluído.
+      const payload = {...montarPayloadAceite(pin, formCompleto), canal: Platform.OS === 'web' ? 'site' : 'app'};
+      const resposta = token
+        ? await conviteService.aceitar(token, payload)
+        : await conviteService.aceitarPorCodigo(email, payload);
       const destino = destinoPosAceite(resposta.status, resposta.requer_consentimento_responsavel);
       if (destino.loginAutomatico && Platform.OS === 'web') {
         setConcluidoNoNavegador(true); // o APK é a entrada oficial; o login fica por conta do aluno

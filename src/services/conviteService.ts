@@ -36,6 +36,18 @@ export interface AceitarConviteResponse {
   requer_consentimento_responsavel: boolean;
 }
 
+const paraTela = (d: ValidarConviteApi): ValidarConviteResponse => ({
+  convite: {
+    nome: d.nome,
+    email: d.email,
+    telefone: d.telefone,
+    instituicao: d.instituicao_id ? { id: d.instituicao_id, nome: d.instituicao_nome || '' } : null,
+    rota: d.rota_id ? { id: d.rota_id, nome: d.rota_nome || '' } : null,
+    pedeResponsavel: d.pede_responsavel !== false,
+  },
+  termos: { versao: d.termos_versao, texto: d.termos_texto },
+});
+
 export const conviteService = {
   // POST /v1/convites/aceite/{token}/validar (público)
   async validar(token: string, pin: string): Promise<ValidarConviteResponse> {
@@ -43,18 +55,19 @@ export const conviteService = {
       `/convites/aceite/${encodeURIComponent(token)}/validar`,
       { pin },
     );
-    const d = response.data;
-    return {
-      convite: {
-        nome: d.nome,
-        email: d.email,
-        telefone: d.telefone,
-        instituicao: d.instituicao_id ? { id: d.instituicao_id, nome: d.instituicao_nome || '' } : null,
-        rota: d.rota_id ? { id: d.rota_id, nome: d.rota_nome || '' } : null,
-        pedeResponsavel: d.pede_responsavel !== false,
-      },
-      termos: { versao: d.termos_versao, texto: d.termos_texto },
-    };
+    return paraTela(response.data);
+  },
+
+  // POST /v1/convites/codigo/validar (público): pelo app, e-mail e PIN no lugar do link
+  async validarPorCodigo(email: string, pin: string): Promise<ValidarConviteResponse> {
+    const response = await api.post<ValidarConviteApi>('/convites/codigo/validar', { email, pin });
+    return paraTela(response.data);
+  },
+
+  // POST /v1/convites/codigo/aceite (público)
+  async aceitarPorCodigo(email: string, payload: Record<string, unknown>): Promise<AceitarConviteResponse> {
+    const response = await api.post<AceitarConviteResponse>('/convites/codigo/aceite', { ...payload, email });
+    return response.data;
   },
 
   // POST /v1/convites/aceite/{token} (público)

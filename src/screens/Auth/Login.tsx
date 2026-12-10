@@ -281,6 +281,16 @@ const Login: React.FC<LoginProps> = ({ navigation, route }) => {
 
               <View style={styles.footerCard}>
                 <Text style={styles.footerText}>
+                  Recebeu um convite por e-mail?{' '}
+                  <Text
+                    style={styles.footerLink}
+                    onPress={() => navigation.navigate('ConvitePin')}
+                    accessibilityRole="link"
+                  >
+                    Recebi um convite
+                  </Text>
+                </Text>
+                <Text style={styles.footerText}>
                   Ainda não tem uma conta?{' '}
                   <Text
                     style={styles.footerLink}

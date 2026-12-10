@@ -442,6 +442,12 @@ const CriarConta = ({navigation}) => {
   const handleRegistrationError = result => {
     const {error, errorCode, field, fieldErrors} = result;
 
+    // E-mail com convite: a conta é criada pelo convite (código do e-mail), sem cadastro avulso.
+    if (field === 'convite') {
+      navigation.navigate('ConvitePin', {email: email.trim().toLowerCase()});
+      return;
+    }
+
     const backendFieldMapping = {
       password: 'senha',
       instituicao_id: 'instituicaoId',
