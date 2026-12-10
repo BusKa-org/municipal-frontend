@@ -4,6 +4,8 @@ import {
   interpretarErroConvite,
   destinoPosAceite,
   ehMenor,
+  alternarInstituicao,
+  instituicoesIniciais,
 } from './convite';
 
 const anoAtras = n => {
@@ -185,5 +187,31 @@ describe('destinoPosAceite', () => {
     expect(destinoPosAceite('PENDING_SIGNUP', true)).toMatchObject({loginAutomatico: false});
     expect(destinoPosAceite('PENDING_SIGNUP', true).mensagem).toContain('responsável');
     expect(destinoPosAceite('PENDING_APPROVAL', false).mensagem).toContain('gestor');
+  });
+});
+
+describe('instituições escolhidas no cadastro', () => {
+  const opcoes = [
+    {id: 'c', nome: 'UEPB - Central de Aulas'},
+    {id: 's', nome: 'Senai'},
+  ];
+
+  it('exige ao menos uma quando há opções', () => {
+    const form = {...formBase(), instituicoesOpcoes: opcoes, instituicaoIds: []};
+    expect(validarCadastro(form).instituicaoIds).toBe('Marque pelo menos uma instituição.');
+    expect(validarCadastro({...form, instituicaoIds: ['s']})).toEqual({});
+  });
+
+  it('manda as marcadas na ordem em que foram marcadas', () => {
+    const marcadas = alternarInstituicao(alternarInstituicao([], 's'), 'c');
+    expect(marcadas).toEqual(['s', 'c']);
+    expect(alternarInstituicao(marcadas, 's')).toEqual(['c']);
+    expect(montarPayloadAceite('123456', {...formBase(), instituicaoIds: marcadas}).instituicao_ids).toEqual(['s', 'c']);
+  });
+
+  it('abre marcada a instituição do convite, se ela é uma das opções', () => {
+    expect(instituicoesIniciais({instituicao: {id: 'c'}, instituicoesOpcoes: opcoes})).toEqual(['c']);
+    expect(instituicoesIniciais({instituicao: {id: 'x'}, instituicoesOpcoes: opcoes})).toEqual([]);
+    expect(instituicoesIniciais({instituicao: null, instituicoesOpcoes: opcoes})).toEqual([]);
   });
 });

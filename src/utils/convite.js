@@ -39,6 +39,10 @@ export const validarCadastro = form => {
     erros.dataNascimento = 'Data de nascimento inválida.';
   }
 
+  if ((form.instituicoesOpcoes || []).length > 0 && (form.instituicaoIds || []).length === 0) {
+    erros.instituicaoIds = 'Marque pelo menos uma instituição.';
+  }
+
   if (form.pedeTelefone && onlyDigits(form.telefone).length < 10) {
     erros.telefone = 'Telefone inválido.';
   }
@@ -106,6 +110,11 @@ export const montarPayloadAceite = (pin, form) => {
 
   if (form.pedeTelefone) {
     payload.telefone = onlyDigits(form.telefone);
+  }
+
+  // A primeira marcada é a principal.
+  if ((form.instituicaoIds || []).length > 0) {
+    payload.instituicao_ids = form.instituicaoIds;
   }
 
   if (form.pedeResponsavel !== false && ehMenor(form.dataNascimento)) {
@@ -180,4 +189,20 @@ export const destinoPosAceite = (status, requerConsentimento) => {
     loginAutomatico: false,
     mensagem: 'Cadastro concluído. Aguarde a aprovação do gestor para entrar.',
   };
+};
+
+// Instituições já marcadas ao abrir o cadastro: a do convite, se ela está entre as opções.
+export const instituicoesIniciais = convite => {
+  const opcoes = (convite && convite.instituicoesOpcoes) || [];
+  const doConvite = convite && convite.instituicao ? convite.instituicao.id : null;
+  for (const opcao of opcoes) {
+    if (opcao.id === doConvite) return [doConvite];
+  }
+  return [];
+};
+
+// Marca ou desmarca mantendo a ordem em que o aluno marcou (a primeira é a principal).
+export const alternarInstituicao = (marcadas, id) => {
+  if (marcadas.includes(id)) return marcadas.filter(atual => atual !== id);
+  return [...marcadas, id];
 };

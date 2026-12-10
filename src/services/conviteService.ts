@@ -6,6 +6,8 @@ export interface ConviteInfo {
   telefone: string | null;
   instituicao: { id: string; nome: string } | null;
   rota: { id: string; nome: string } | null;
+  // Instituições com parada na rota, que o aluno marca no cadastro.
+  instituicoesOpcoes: { id: string; nome: string }[];
   // false na demo com DISPENSAR_RESPONSAVEL: o menor entra sem os dados do responsável.
   pedeResponsavel: boolean;
 }
@@ -27,6 +29,7 @@ interface ValidarConviteApi {
   termos_versao: string;
   termos_texto: string;
   pede_responsavel?: boolean;
+  instituicoes_opcoes?: { id: string; nome: string }[];
 }
 
 export interface AceitarConviteResponse {
@@ -44,6 +47,7 @@ const paraTela = (d: ValidarConviteApi): ValidarConviteResponse => ({
     instituicao: d.instituicao_id ? { id: d.instituicao_id, nome: d.instituicao_nome || '' } : null,
     rota: d.rota_id ? { id: d.rota_id, nome: d.rota_nome || '' } : null,
     pedeResponsavel: d.pede_responsavel !== false,
+    instituicoesOpcoes: d.instituicoes_opcoes || [],
   },
   termos: { versao: d.termos_versao, texto: d.termos_texto },
 });

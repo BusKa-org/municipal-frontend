@@ -10,8 +10,10 @@ import {cepService} from '../../services/cepService';
 import {formatCep, formatCpf, formatDate, formatPhone} from '../../utils/masks';
 import {camposDoCep, cepParaConsulta, mensagemErroCep} from '../../utils/cep';
 import {
+  alternarInstituicao,
   destinoPosAceite,
   ehMenor,
+  instituicoesIniciais,
   interpretarErroConvite,
   montarPayloadAceite,
   validarCadastro,
@@ -46,7 +48,7 @@ const CompletarCadastro = ({navigation, route}) => {
   // token: veio pelo link do e-mail. email: veio pelo app (Recebi um convite), com e-mail e PIN.
   const {token, email, pin, convite, termos} = params;
 
-  const [form, setForm] = useState(FORM_VAZIO);
+  const [form, setForm] = useState(() => ({...FORM_VAZIO, instituicaoIds: instituicoesIniciais(convite)}));
   const [erros, setErros] = useState({});
   const [focused, setFocused] = useState('');
   const [mostrarSenha, setMostrarSenha] = useState(false);
@@ -144,7 +146,8 @@ const CompletarCadastro = ({navigation, route}) => {
 
   const concluir = async () => {
     if (loading) return;
-    const formCompleto = {...form, pedeTelefone, pedeResponsavel};
+    const instituicoesOpcoes = convite.instituicoesOpcoes || [];
+    const formCompleto = {...form, pedeTelefone, pedeResponsavel, instituicoesOpcoes};
     const novosErros = validarCadastro(formCompleto);
     setErros(novosErros);
     if (Object.keys(novosErros).length > 0) return;
@@ -264,6 +267,36 @@ const CompletarCadastro = ({navigation, route}) => {
           })
         : null}
 
+      {(convite.instituicoesOpcoes || []).length > 0 ? (
+        <>
+          <Text style={styles.sectionTitle}>Suas instituições</Text>
+          <Text style={local.ajudaInstituicao}>
+            Marque onde você estuda. Pode marcar mais de uma; a primeira marcada é a principal.
+          </Text>
+          {convite.instituicoesOpcoes.map(opcao => {
+            const marcada = form.instituicaoIds.includes(opcao.id);
+            return (
+              <Tappable
+                key={opcao.id}
+                style={local.aceiteLinha}
+                onPress={() => mudar('instituicaoIds', alternarInstituicao(form.instituicaoIds, opcao.id))}
+                sombra={false}
+                accessibilityRole="checkbox"
+                accessibilityState={{checked: marcada}}
+                accessibilityLabel={opcao.nome}>
+                <Icon
+                  name={marcada ? 'check-box' : 'check-box-outline-blank'}
+                  size="lg"
+                  color={marcada ? '#0347D0' : colors.neutral[400]}
+                />
+                <Text style={local.aceiteTexto}>{opcao.nome}</Text>
+              </Tappable>
+            );
+          })}
+          {erroDoCampo('instituicaoIds')}
+        </>
+      ) : null}
+
       <Text style={styles.sectionTitle}>Onde você mora</Text>
       {campo('logradouro', 'Rua *', {icone: 'home', placeholder: 'Nome da rua', capitalizar: 'words'})}
       {campo('numero', 'Número *', {placeholder: '120', teclado: 'default'})}
@@ -382,6 +415,7 @@ const local = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border.light,
   },
+  ajudaInstituicao: {fontFamily: 'Inter-Regular', fontSize: 13, color: colors.text.secondary, lineHeight: 19, marginBottom: 8},
   termosTexto: {fontFamily: 'Inter-Regular', fontSize: 13, color: colors.text.secondary, lineHeight: 19},
   cepAviso: {fontFamily: 'Inter-Regular', fontSize: 13, color: colors.text.secondary, marginTop: spacing.xs},
   documentos: {marginTop: spacing.sm, gap: 2},
