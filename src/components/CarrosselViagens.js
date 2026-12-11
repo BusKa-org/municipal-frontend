@@ -4,11 +4,13 @@
  * Com um cartão só, ele ocupa a largura inteira e não há bolinhas.
  */
 import React, { useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { colors, spacing } from '../theme';
 
 // Largura que fica livre à direita do cartão para mostrar a ponta do seguinte.
 export const PONTA_DO_PROXIMO = 40;
+
+const NO_SITE = Platform.OS === 'web';
 
 // Posição do cartão mais perto do deslocamento atual.
 export const indiceDoDeslocamento = (deslocamento, passo, total) => {
@@ -33,13 +35,18 @@ const CarrosselViagens = ({ itens, renderItem, rotulo = 'Próximas viagens. Desl
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
+          // Celular: encaixa de cartão em cartão e uma puxada forte não passa de um só (iOS).
           snapToInterval={varios ? passo : undefined}
+          snapToAlignment="start"
           decelerationRate="fast"
+          disableIntervalMomentum
+          // Site: o react-native-web ignora snapToInterval, então o encaixe é o do navegador.
+          style={NO_SITE && varios ? styles.encaixeNoSite : undefined}
           scrollEnabled={varios}
           onScroll={aoRolar}
           scrollEventThrottle={32}>
           {itens.map(item => (
-            <View key={item.id} style={{ width: passo }}>
+            <View key={item.id} style={[{ width: passo }, NO_SITE && varios ? styles.paginaEncaixada : null]}>
               {renderItem(item)}
             </View>
           ))}
@@ -57,6 +64,10 @@ const CarrosselViagens = ({ itens, renderItem, rotulo = 'Próximas viagens. Desl
 };
 
 const styles = StyleSheet.create({
+  // scroll-snap do navegador: mandatory sempre para num cartão, stop always impede atravessar vários
+  // de uma puxada só.
+  encaixeNoSite: { scrollSnapType: 'x mandatory' },
+  paginaEncaixada: { scrollSnapAlign: 'start', scrollSnapStop: 'always' },
   bolinhas: { flexDirection: 'row', justifyContent: 'center', gap: spacing.xs, marginTop: -spacing.xs, marginBottom: spacing.sm },
   bolinha: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.neutral[300] },
   bolinhaAtual: { width: 22, backgroundColor: colors.primary.main },
