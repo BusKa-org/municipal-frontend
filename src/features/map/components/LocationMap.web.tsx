@@ -6,19 +6,24 @@ import type { LocationMapProps } from '../types';
 import { normalizeRoutePoints } from '../utils/points';
 import { TILE_ATTRIBUTION, TILE_MAX_ZOOM, TILE_OPCOES_CELULAR, TILE_URL } from '../utils/tiles';
 import { destruirMapa } from '../utils/leafletSeguro';
-import { escaparHtml } from '../utils/htmlSeguro';
+import { montarMarcadores } from '../utils/marcadoresParadas';
 
 type LeafletModule = typeof LeafletNS;
 type LeafletMap = LeafletNS.Map;
 type LeafletMarker = LeafletNS.Marker;
 
 const ZOOM_CENTRALIZAR = 16;
+const SEM_IDS: string[] = [];
 
 export default function LocationMap({
   pontosRota,
   posicaoOnibus,
   proximaParadaId,
   posicaoAluno,
+  embarqueId = null,
+  destinoId = null,
+  paradasVisitadasIds = SEM_IDS,
+  mostrarTodasParadas = false,
   margemSuperior = 0,
   margemInferior = 0,
   previa = false,
@@ -62,6 +67,17 @@ export default function LocationMap({
   const [loadingMap, setLoadingMap] = useState(true);
 
   const paradas = useMemo(() => normalizeRoutePoints(pontosRota), [pontosRota]);
+  const marcadores = useMemo(
+    () =>
+      montarMarcadores(paradas, {
+        proximaParadaId,
+        embarqueId,
+        destinoId,
+        visitadasIds: paradasVisitadasIds,
+        mostrarTodas: mostrarTodasParadas,
+      }),
+    [paradas, proximaParadaId, embarqueId, destinoId, paradasVisitadasIds, mostrarTodasParadas],
+  );
 
   const destinationLatLng = posicaoOnibus ?? null;
 
@@ -236,44 +252,41 @@ export default function LocationMap({
     paradasRef.current.forEach((m) => map.removeLayer(m));
     paradasRef.current = [];
 
-    paradas.forEach((parada, i) => {
-      const proxima = parada.id === proximaParadaId;
-      const marcador = L.marker(L.latLng(parada.latitude, parada.longitude), {
+    marcadores.forEach((m) => {
+      const marcador = L.marker(L.latLng(m.latitude, m.longitude), {
         icon: L.divIcon({
           className: 'parada-icon',
-          html:
-            '<div style="width:22px;height:22px;border-radius:50%;display:flex;' +
-            'align-items:center;justify-content:center;font:700 12px sans-serif;' +
-            'border:2px solid #fff;box-shadow:0 0 4px rgba(0,0,0,.4);background:' +
-            (proxima ? '#1565C0' : '#90A4AE') + ';color:#fff;">' + (i + 1) + '</div>',
-          iconSize: [22, 22],
-          iconAnchor: [11, 11],
+          html: m.html,
+          iconSize: [m.tamanho, m.tamanho],
+          iconAnchor: [m.tamanho / 2, m.tamanho / 2],
         }),
         interactive: controles, // na prévia o toque no marcador também abre a tela cheia
       }).addTo(map);
       // Popup em vez de tooltip: tooltip depende de passar o mouse, que não
       // existe em tela de toque.
-      if (controles) marcador.bindPopup(
-        '<b>' + (i + 1) + '.</b> ' + escaparHtml(parada.apelido ?? 'Parada ' + (i + 1)),
-        { closeButton: false, offset: [0, -6] },
-      );
+      if (controles) marcador.bindPopup(m.popup, { closeButton: false, offset: [0, -6] });
       paradasRef.current.push(marcador);
     });
 
-    // Enquadra a rota inteira na primeira vez e de novo quando as faixas de interface
-    // (cabeçalho e painel) mudam de altura, para nenhuma parada ficar embaixo delas.
-    const chave = `${margemSuperior}:${margemInferior}`;
-    if (paradas.length > 1 && enquadrouRef.current !== chave) {
+    // Enquadra as paradas desenhadas na primeira vez, quando elas mudam (ver todas, escolha de
+    // pontos) e quando as faixas de interface (cabeçalho e painel) mudam de altura, para nenhuma
+    // parada ficar embaixo delas.
+    const chave = `${margemSuperior}:${margemInferior}:${marcadores.length}`;
+    if (marcadores.length > 1 && enquadrouRef.current !== chave) {
+      // O enquadramento é do app, não um gesto do aluno: não pode parar de seguir o ônibus.
+      programaticoRef.current = true;
       map.fitBounds(
-        paradas.map((p) => [p.latitude, p.longitude] as [number, number]),
+        marcadores.map((m) => [m.latitude, m.longitude] as [number, number]),
         {
           paddingTopLeft: [40, 40 + margemSuperior],
           paddingBottomRight: [40, 40 + margemInferior],
+          animate: false, // animada, o zoomstart chega depois e conta como gesto do aluno
         },
       );
+      programaticoRef.current = false;
       enquadrouRef.current = chave;
     }
-  }, [mapReady, paradas, proximaParadaId, margemSuperior, margemInferior]);
+  }, [mapReady, marcadores, margemSuperior, margemInferior]);
 
   useEffect(() => {
     if (!mapReady || !mapRef.current) return;

@@ -2,7 +2,7 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
 import type { WebViewMessageEvent } from 'react-native-webview';
 import { buildLeafletHtml } from '../utils/leafletHtml';
-import type { LatLng, NormalizedRoutePoint } from '../types';
+import type { LatLng, Marcador } from '../types';
 
 type Result = {
   webViewRef: React.MutableRefObject<any>;
@@ -19,7 +19,7 @@ type Result = {
   setRoute: (coords: LatLng[]) => void;
   clearRoute: () => void;
   fitToCoordinates: (coords: LatLng[]) => void;
-  setStops: (paradas: NormalizedRoutePoint[], proximaId?: string | null) => void;
+  setMarcadores: (marcadores: Marcador[]) => void;
   setMargins: (topo: number, base: number) => void;
   definirSeguir: (permitir: boolean) => void;
   centralizarOnibus: () => void;
@@ -133,11 +133,9 @@ export function useLeafletWebViewBridge(
     inject(`window.BuskaMap.clearRoute();`);
   }, [inject]);
 
-  const setStops = useCallback(
-    (paradas: NormalizedRoutePoint[], proximaId?: string | null) => {
-      inject(
-        `window.BuskaMap.setStops(${JSON.stringify(paradas)}, ${JSON.stringify(proximaId ?? null)});`,
-      );
+  const setMarcadores = useCallback(
+    (marcadores: Marcador[]) => {
+      inject(`window.BuskaMap.setMarcadores(${JSON.stringify(marcadores)});`);
     },
     [inject],
   );
@@ -173,7 +171,7 @@ export function useLeafletWebViewBridge(
     centralizarOnibus,
     definirSeguir,
     fitToCoordinates,
-    setStops,
+    setMarcadores,
     setMargins,
     reloadKey,
   };

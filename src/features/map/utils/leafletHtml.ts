@@ -183,7 +183,8 @@ export function buildLeafletHtml(): string {
             }
           },
   
-          setStops(paradas, proximaId) {
+          // Cada marcador chega pronto do app (ver marcadoresParadas.js): posição, HTML, tamanho e popup.
+          setMarcadores(marcadores) {
             if (!this.mapInstance) return;
 
             (this.stopMarkers || []).forEach(function (m) {
@@ -191,39 +192,35 @@ export function buildLeafletHtml(): string {
             });
             this.stopMarkers = [];
 
-            if (!Array.isArray(paradas) || !paradas.length) return;
+            if (!Array.isArray(marcadores) || !marcadores.length) return;
 
-            paradas.forEach(function (parada, i) {
-              var cor = parada.id === proximaId ? '#1565C0' : '#90A4AE';
+            marcadores.forEach(function (m) {
               var icon = L.divIcon({
                 className: 'parada-icon',
-                html:
-                  '<div style="width:22px;height:22px;border-radius:50%;display:flex;' +
-                  'align-items:center;justify-content:center;font:700 12px sans-serif;' +
-                  'border:2px solid #fff;box-shadow:0 0 4px rgba(0,0,0,.4);background:' +
-                  cor + ';color:#fff;">' + (i + 1) + '</div>',
-                iconSize: [22, 22],
-                iconAnchor: [11, 11],
+                html: m.html,
+                iconSize: [m.tamanho, m.tamanho],
+                iconAnchor: [m.tamanho / 2, m.tamanho / 2],
               });
-              var marcador = L.marker([parada.latitude, parada.longitude], { icon })
+              var marcador = L.marker([m.latitude, m.longitude], { icon })
                 .addTo(BuskaMap.mapInstance);
               // Popup em vez de tooltip: tooltip depende de passar o mouse, que
               // não existe em tela de toque.
-              marcador.bindPopup(
-                '<b>' + (i + 1) + '.</b> ' + escaparHtml(parada.apelido || 'Parada ' + (i + 1)),
-                { closeButton: false, offset: [0, -6] }
-              );
+              marcador.bindPopup(m.popup, { closeButton: false, offset: [0, -6] });
               BuskaMap.stopMarkers.push(marcador);
             });
 
-            // Na primeira vez enquadra a rota inteira. Sem isso o mapa abre no
-            // zoom 13, que mostra 7 km, e uma rota de 600 m vira um borrão.
-            if (!this.enquadrou && paradas.length > 1) {
+            // Enquadra as paradas desenhadas na primeira vez e quando a quantidade muda
+            // (ver todas, escolha de pontos). Sem isso o mapa abre no zoom 13, que mostra
+            // 7 km, e uma rota de 600 m vira um borrão.
+            if (this.enquadrou !== marcadores.length && marcadores.length > 1) {
+              // O enquadramento é do app, não um gesto do aluno: não pode parar de seguir o ônibus.
+              this.programatico = true;
               this.mapInstance.fitBounds(
-                paradas.map(function (p) { return [p.latitude, p.longitude]; }),
-                { padding: [40, 40] }
+                marcadores.map(function (m) { return [m.latitude, m.longitude]; }),
+                { padding: [40, 40], animate: false }
               );
-              this.enquadrou = true;
+              this.programatico = false;
+              this.enquadrou = marcadores.length;
             }
           },
 

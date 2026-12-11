@@ -12,6 +12,16 @@ export type NormalizedRoutePoint = RoutePoint & {
   longitude: number;
 };
 
+/** Marcador de parada já montado (HTML, tamanho e popup), igual no navegador e no celular. */
+export type Marcador = {
+  id: string;
+  latitude: number;
+  longitude: number;
+  html: string;
+  tamanho: number;
+  popup: string;
+};
+
 export type LocationMapProps = {
   /** Paradas da rota, desenhadas como círculos numerados. */
   pontosRota: RoutePoint[];
@@ -20,6 +30,13 @@ export type LocationMapProps = {
   /** Qual parada é a próxima, para destacar no mapa. */
   proximaParadaId?: string | null;
   posicaoAluno?: LatLng | null;
+  /** Embarque e destino do aluno: ganham destaque e as outras paradas somem (veja mostrarTodasParadas). */
+  embarqueId?: string | null;
+  destinoId?: string | null;
+  /** Paradas que o ônibus já passou, marcadas com visto. */
+  paradasVisitadasIds?: string[];
+  /** Com embarque e destino definidos, true traz de volta as outras paradas. */
+  mostrarTodasParadas?: boolean;
   /** Faixas da interface que ficam por cima do mapa, para os controles do
    *  Leaflet não sumirem embaixo do cabeçalho nem do painel. */
   margemSuperior?: number;

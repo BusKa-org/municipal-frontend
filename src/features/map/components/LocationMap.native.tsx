@@ -6,6 +6,7 @@ import { WebView } from 'react-native-webview';
 import type { LocationMapProps } from '../types';
 import { useLeafletWebViewBridge } from '../hooks/useLeafletWebViewBridge';
 import { normalizeRoutePoints } from '../utils/points';
+import { montarMarcadores } from '../utils/marcadoresParadas';
 
 // Prévia: esconde o zoom, desliga o arraste de um dedo (a página continua rolando)
 // e avisa o app no toque simples. A pinça de dois dedos segue ligada.
@@ -22,11 +23,17 @@ const CONFIGURA_PREVIA = `
   true;
 `;
 
+const SEM_IDS: string[] = [];
+
 export default function LocationMap({
   pontosRota,
   posicaoOnibus,
   proximaParadaId,
   posicaoAluno,
+  embarqueId = null,
+  destinoId = null,
+  paradasVisitadasIds = SEM_IDS,
+  mostrarTodasParadas = false,
   margemSuperior = 0,
   margemInferior = 0,
   previa = false,
@@ -37,6 +44,17 @@ export default function LocationMap({
   onSeguirChange,
 }: LocationMapProps) {
   const paradas = useMemo(() => normalizeRoutePoints(pontosRota), [pontosRota]);
+  const marcadores = useMemo(
+    () =>
+      montarMarcadores(paradas, {
+        proximaParadaId,
+        embarqueId,
+        destinoId,
+        visitadasIds: paradasVisitadasIds,
+        mostrarTodas: mostrarTodasParadas,
+      }),
+    [paradas, proximaParadaId, embarqueId, destinoId, paradasVisitadasIds, mostrarTodasParadas],
+  );
 
   const {
     webViewRef,
@@ -50,7 +68,7 @@ export default function LocationMap({
     clearDestination,
     setUserMarker,
     clearUserMarker,
-    setStops,
+    setMarcadores,
     setRoute,
     clearRoute,
     centralizarOnibus,
@@ -98,8 +116,8 @@ export default function LocationMap({
 
   useEffect(() => {
     if (!mapReady) return;
-    setStops(paradas, proximaParadaId);
-  }, [mapReady, paradas, proximaParadaId, setStops]);
+    setMarcadores(marcadores);
+  }, [mapReady, marcadores, setMarcadores]);
 
   useEffect(() => {
     if (!mapReady) return;

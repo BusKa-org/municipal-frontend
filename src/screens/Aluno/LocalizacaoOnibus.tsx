@@ -16,6 +16,7 @@ import SubHeader from '../../components/SubHeader';
 import { motoristaService } from '../../services/motoristaService';
 import { alunoService } from '../../services';
 import { LocationMap, useRotaPlanejada, paradasRestantesPorProximidade } from '../../features/map/index';
+import { temDestaque } from '../../features/map/utils/marcadoresParadas';
 import DialogoConfirmacao from '../../components/DialogoConfirmacao';
 import { usePresencaViagem } from '../../hooks/usePresencaViagem';
 import { useABordo } from '../../hooks/useABordo';
@@ -144,6 +145,12 @@ const LocalizacaoOnibus: React.FC<Props> = ({ navigation, route }) => {
     !!viagem?.status_confirmacao,
   );
   const { confirmada, setConfirmada, cancelar } = presenca;
+  // Só as paradas do aluno em destaque; as outras ficam escondidas até ele pedir para ver todas.
+  const embarqueId = presenca.folhaProps.inicial.embarqueId ?? null;
+  const destinoId = presenca.folhaProps.inicial.desembarqueId ?? null;
+  const [mostrarTodas, setMostrarTodas] = useState(false);
+  // O mapa segue o ônibus até o aluno arrastar ou dar zoom; aí aparece o botão para voltar a seguir.
+  const [seguindo, setSeguindo] = useState(true);
 
   // A confirmação automática acontece depois que a tela abriu: relê a agenda até confirmar.
   useEffect(() => {
@@ -300,6 +307,11 @@ const LocalizacaoOnibus: React.FC<Props> = ({ navigation, route }) => {
             margemSuperior={alturaCabecalho}
             margemInferior={alturaPainel}
             centralizarTick={centralizarTick}
+            onSeguirChange={setSeguindo}
+            embarqueId={embarqueId}
+            destinoId={destinoId}
+            paradasVisitadasIds={visitados}
+            mostrarTodasParadas={mostrarTodas}
           />
         )}
       </View>
@@ -313,6 +325,29 @@ const LocalizacaoOnibus: React.FC<Props> = ({ navigation, route }) => {
         <View style={[styles.bolhaPonto, { backgroundColor: ESTADOS[estadoExibido].cor }]} />
         {mostrarEstado && <Text style={styles.bolhaTexto}>{ESTADOS[estadoExibido].texto}</Text>}
       </TouchableOpacity>
+
+      {/* Só aparece com paradas do aluno em destaque: alterna entre as dele e todas */}
+      {temDestaque(pontosRota as never, embarqueId, destinoId) && (
+        <TouchableOpacity
+          style={[styles.pilulaMapa, { top: alturaCabecalho + 52 }]}
+          onPress={() => setMostrarTodas((v) => !v)}
+          accessibilityRole="button"
+          accessibilityLabel={mostrarTodas ? 'Mostrar só as minhas paradas' : 'Ver todas as paradas'}>
+          <Text style={styles.pilulaMapaTexto}>{mostrarTodas ? 'Só as minhas paradas' : 'Ver todas as paradas'}</Text>
+        </TouchableOpacity>
+      )}
+
+      {/* O mapa parou de seguir o ônibus porque o aluno mexeu nele */}
+      {!seguindo && !!posicaoOnibusMapa && (
+        <TouchableOpacity
+          style={[styles.pilulaMapa, { bottom: alturaPainel + spacing.base }]}
+          onPress={() => setCentralizarTick((n) => n + 1)}
+          accessibilityRole="button"
+          accessibilityLabel="Voltar a seguir o ônibus">
+          <Icon name={IconNames.myLocation} size="sm" color={colors.solid.blue} />
+          <Text style={styles.pilulaMapaTexto}>Voltar a seguir o ônibus</Text>
+        </TouchableOpacity>
+      )}
 
       {/* Minha posição: centraliza o mapa no ônibus e volta a seguí-lo */}
       <TouchableOpacity
@@ -596,6 +631,20 @@ const styles = StyleSheet.create({
     ...shadows.lg,
   },
   minhaPosicaoApagada: { opacity: 0.4 },
+  pilulaMapa: {
+    position: 'absolute',
+    left: spacing.base,
+    zIndex: 20,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    backgroundColor: colors.background.paper,
+    borderRadius: borderRadius.full,
+    paddingHorizontal: spacing.md,
+    minHeight: 40,
+    ...shadows.md,
+  },
+  pilulaMapaTexto: { ...textStyles.caption, color: colors.solid.blue, fontWeight: '700' },
   alca: {
     flexDirection: 'row',
     alignItems: 'center',
