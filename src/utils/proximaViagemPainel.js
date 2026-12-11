@@ -30,7 +30,7 @@ const instanteDaChave = chave => {
 // (horário passou, motorista não iniciou). Dias anteriores nunca entram.
 // A atrasada só fica até o ponto médio entre ela e a viagem seguinte; depois disso
 // vale a seguinte, para a tela não ficar presa numa viagem que não vai acontecer.
-export const proximaViagemDoPainel = (viagens, agora = new Date()) => {
+const candidatasDoPainel = (viagens, agora) => {
   const agoraChave = chaveDeAgora(agora);
   const hoje = hojeLocal(agora);
   const candidatas = [];
@@ -43,6 +43,27 @@ export const proximaViagemDoPainel = (viagens, agora = new Date()) => {
   }
   // Ordem estável: viagens no mesmo horário mantêm a ordem em que vieram.
   candidatas.sort((a, b) => (a.chave < b.chave ? -1 : a.chave > b.chave ? 1 : 0));
+  return candidatas;
+};
+
+// A próxima e as seguintes (até `quantas`), na ordem do painel. Alimenta o carrossel da home.
+export const proximasViagensDoPainel = (viagens, agora = new Date(), quantas = 3) => {
+  const primeira = proximaViagemDoPainel(viagens, agora);
+  if (!primeira) return [];
+  const candidatas = candidatasDoPainel(viagens, agora);
+  const lista = [];
+  let achou = false;
+  for (const { v } of candidatas) {
+    if (v === primeira) achou = true;
+    if (achou) lista.push(v);
+    if (lista.length === quantas) break;
+  }
+  return lista;
+};
+
+export const proximaViagemDoPainel = (viagens, agora = new Date()) => {
+  const agoraChave = chaveDeAgora(agora);
+  const candidatas = candidatasDoPainel(viagens, agora);
 
   let posicao = 0;
   while (posicao + 1 < candidatas.length) {

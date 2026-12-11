@@ -434,6 +434,15 @@ const LocalizacaoOnibus: React.FC<Props> = ({ navigation, route }) => {
           </View>
         </View>
         )}
+        {/* Quem chegou direto do cartão da home vai aos detalhes por aqui. */}
+        <TouchableOpacity
+          style={styles.linkDetalhes}
+          onPress={() => navigation.replace('DetalheViagem', { rota, viagem })}
+          accessibilityRole="button"
+          accessibilityLabel="Detalhes da viagem">
+          <Text style={styles.linkDetalhesTexto}>Detalhes da viagem</Text>
+          <Icon name={IconNames.chevronRight} size="sm" color={colors.primary.main} />
+        </TouchableOpacity>
           </>
         )}
       </View>
@@ -507,6 +516,15 @@ const styles = StyleSheet.create({
   },
   proximaNome: { ...textStyles.body, color: colors.text.primary, fontWeight: '600' },
   proximaEta: { ...textStyles.h3, color: colors.primary.main },
+  linkDetalhes: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.xs,
+    minHeight: 44,
+    marginTop: spacing.sm,
+  },
+  linkDetalhesTexto: { ...textStyles.body, color: colors.primary.main, fontWeight: '600' },
   divisorPainel: {
     height: 1,
     backgroundColor: colors.border.light,

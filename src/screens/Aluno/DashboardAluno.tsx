@@ -23,11 +23,13 @@ import {
 } from '../../components';
 import { dayLabel } from '../../utils/dayLabel';
 import { escolherViagemDeHoje } from '../../utils/viagemAluno';
-import { proximaViagemDoPainel, saidaAtrasada } from '../../utils/proximaViagemPainel';
+import { proximasViagensDoPainel, saidaAtrasada } from '../../utils/proximaViagemPainel';
+import { abreTelaDoOnibus, tomDaViagem } from '../../utils/cartaoDeViagem';
 import { formatarHora } from '../../utils/formatarHora';
 import { CACHE_VIAGENS_ALUNO, chaveDoCache, guardarCache, lerCache } from '../../utils/cacheTela';
 import { horaCurta } from '../../utils/viagemPainel';
 import AgoraCard from '../../components/AgoraCard';
+import CarrosselViagens from '../../components/CarrosselViagens';
 import PresencaAcoes from '../../components/PresencaAcoes';
 import { aceitaPresenca } from '../../utils/presenca';
 import MiniMapaOnibus from '../../components/MiniMapaOnibus';
@@ -42,22 +44,21 @@ type Props = { navigation: NativeStackNavigationProp<RootParamList> };
 
 type ProximaViagem = ViagemAgendaUI & { horario: string; status: string };
 
-// Da lista de viagens sai a próxima do painel e a de hoje.
+// Da lista de viagens saem as próximas do painel (até 3, para o carrossel) e a de hoje.
 const painelDeViagens = (todasViagens: ViagemAgendaUI[]) => {
-  let proxima: ProximaViagem | null = null;
+  const proximas: ProximaViagem[] = [];
   let hoje: ViagemAgendaUI | null = null;
   if (todasViagens.length > 0) {
-    const next = proximaViagemDoPainel(todasViagens);
-    if (next) {
-      proxima = {
-        ...next,
-        horario: formatarHora(next.horario_inicio),
-        status: next.status_confirmacao ? 'Confirmado' : 'Não confirmado',
-      };
+    for (const viagem of proximasViagensDoPainel(todasViagens)) {
+      proximas.push({
+        ...viagem,
+        horario: formatarHora(viagem.horario_inicio),
+        status: viagem.status_confirmacao ? 'Confirmado' : 'Não confirmado',
+      });
     }
     hoje = escolherViagemDeHoje(todasViagens);
   }
-  return { proxima, hoje };
+  return { proximas, hoje };
 };
 
 type DadosDoPainel = { rotas: ViagemAgendaUI[]; viagens: ViagemAgendaUI[] };
@@ -71,7 +72,8 @@ const DashboardAluno: React.FC<Props> = ({ navigation }) => {
   const painelInicial = painelDeViagens(emCache ? emCache.viagens : []);
 
   const [rotasCadastradas, setRotasCadastradas] = useState<ViagemAgendaUI[]>(emCache ? emCache.rotas : []);
-  const [proximaViagem, setProximaViagem] = useState<ProximaViagem | null>(painelInicial.proxima);
+  const [proximasViagens, setProximasViagens] = useState<ProximaViagem[]>(painelInicial.proximas);
+  const proximaViagem: ProximaViagem | null = proximasViagens.length > 0 ? proximasViagens[0] : null;
   const [todayTrip, setTodayTrip] = useState<ViagemAgendaUI | null>(painelInicial.hoje);
   const [unreadCount, setUnreadCount] = useState(0);
   const [loading, setLoading] = useState(!emCache);
@@ -130,10 +132,10 @@ const DashboardAluno: React.FC<Props> = ({ navigation }) => {
 
       const painel = painelDeViagens(todasViagens);
       setRotasCadastradas(rotas);
-      setProximaViagem(painel.proxima);
+      setProximasViagens(painel.proximas);
       setTodayTrip(painel.hoje);
     } catch {
-      setProximaViagem(null);
+      setProximasViagens([]);
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -173,16 +175,19 @@ const DashboardAluno: React.FC<Props> = ({ navigation }) => {
     }
   })();
 
-  const abrirDetalheViagem = () => {
-    if (!proximaViagem) return;
+  // Viagem de hoje com ônibus para acompanhar abre direto o mapa; as outras abrem os detalhes.
+  const abrirViagem = (viagem: ProximaViagem) => {
     const rota = (rotasCadastradas as unknown[]).find(
-      (r: unknown) => (r as Record<string, unknown>).id === proximaViagem.rota_id,
+      (r: unknown) => (r as Record<string, unknown>).id === viagem.rota_id,
     );
-    if (rota) navigation.navigate('DetalheViagem', { rota, viagem: proximaViagem });
+    if (abreTelaDoOnibus(viagem)) {
+      navigation.navigate('LocalizacaoOnibus', { rota: rota ?? { id: viagem.rota_id, nome: viagem.rota_nome }, viagem });
+      return;
+    }
+    if (rota) navigation.navigate('DetalheViagem', { rota, viagem });
   };
 
   const emAndamento = todayTrip?.status_viagem === 'EM_ANDAMENTO';
-  const cancelada = proximaViagem?.status_viagem === 'CANCELADA';
 
   // Resposta "Desci" do diálogo do mini mapa: usa o cancelamento de presença de sempre.
   const desci = async (): Promise<boolean> => {
@@ -207,21 +212,63 @@ const DashboardAluno: React.FC<Props> = ({ navigation }) => {
     navigation.navigate('LocalizacaoOnibus', { rota, viagem });
   };
 
-  let proximaViagemLabel = '';
-  if (proximaViagem) {
-    const dia = dayLabel(proximaViagem.data);
+  const rotuloDaViagem = (viagem: ProximaViagem) => {
+    const dia = dayLabel(viagem.data);
     let quando = `em ${dia}`;
     if (dia === 'HOJE') quando = 'hoje';
     if (dia === 'AMANHÃ') quando = 'amanhã';
-    let confirmada = proximaViagem.status === 'Confirmado' ? 'confirmada' : 'não confirmada';
-    if (proximaViagem.status_viagem === 'CANCELADA') {
-      confirmada = proximaViagem.motivo_cancelamento
-        ? `cancelada, motivo: ${proximaViagem.motivo_cancelamento}`
-        : 'cancelada';
+    let confirmada = viagem.status === 'Confirmado' ? 'confirmada' : 'não confirmada';
+    if (viagem.status_viagem === 'CANCELADA') {
+      confirmada = viagem.motivo_cancelamento ? `cancelada, motivo: ${viagem.motivo_cancelamento}` : 'cancelada';
     }
-    const rota = (proximaViagem.rota_nome ?? 'Rota').replace(/→/g, 'para');
-    proximaViagemLabel = `Próxima viagem ${quando} às ${proximaViagem.horario}, ${rota}, ${confirmada}`;
-  }
+    const rota = (viagem.rota_nome ?? 'Rota').replace(/→/g, 'para');
+    return `Viagem ${quando} às ${viagem.horario}, ${rota}, ${confirmada}`;
+  };
+
+  // Um cartão do carrossel: etiqueta de data colorida, horário, rota e botões de presença.
+  const cartaoDaViagem = (viagem: ProximaViagem) => {
+    const cancelada = viagem.status_viagem === 'CANCELADA';
+    const confirmada = viagem.status === 'Confirmado';
+    let subtitulo: string | undefined;
+    if (cancelada) {
+      subtitulo = viagem.motivo_cancelamento
+        ? `Não vai acontecer: ${viagem.motivo_cancelamento}`
+        : 'Esta viagem não vai acontecer';
+    } else if (saidaAtrasada(viagem)) {
+      subtitulo = `Saída prevista às ${viagem.horario}`;
+    }
+    return (
+      <TripHeroCard
+        dayLabel={dayLabel(viagem.data)}
+        tom={tomDaViagem(viagem)}
+        time={viagem.horario}
+        statusLabel={cancelada ? 'Cancelada' : viagem.status}
+        statusColor={cancelada ? colors.error.dark : confirmada ? colors.success.main : colors.warning.main}
+        statusIcon={cancelada ? IconNames.error : confirmada ? IconNames.checkCircle : IconNames.warning}
+        title={viagem.rota_nome ?? 'Rota'}
+        subtitle={subtitulo}
+        fundo={cancelada ? '#9F1D1D' : undefined}
+        accessibilityLabel={rotuloDaViagem(viagem)}
+        onPress={() => abrirViagem(viagem)}>
+        {aceitaPresenca(viagem.status_viagem) ? (
+          <PresencaAcoes
+            key={viagem.id}
+            viagem={viagem}
+            confirmadaInicial={!!viagem.status_confirmacao}
+            onMudou={(c) =>
+              setProximasViagens((lista) =>
+                lista.map((item) =>
+                  item.id === viagem.id
+                    ? { ...item, status_confirmacao: c, status: c ? 'Confirmado' : 'Não confirmado' }
+                    : item,
+                ),
+              )
+            }
+          />
+        ) : null}
+      </TripHeroCard>
+    );
+  };
 
   if (loading) {
     return (
@@ -383,45 +430,8 @@ const DashboardAluno: React.FC<Props> = ({ navigation }) => {
           </AgoraCard>
         )}
 
-        {/* Próxima Viagem */}
-        {proximaViagem && !emAndamento && (
-          <TripHeroCard
-            dayLabel={dayLabel(proximaViagem.data)}
-            time={proximaViagem.horario}
-            statusLabel={cancelada ? 'Cancelada' : proximaViagem.status}
-            statusColor={
-              cancelada ? colors.error.dark : proximaViagem.status === 'Confirmado' ? colors.success.main : colors.warning.main
-            }
-            statusIcon={
-              cancelada ? IconNames.error : proximaViagem.status === 'Confirmado' ? IconNames.checkCircle : IconNames.warning
-            }
-            title={proximaViagem.rota_nome ?? 'Rota'}
-            subtitle={
-              cancelada
-                ? proximaViagem.motivo_cancelamento
-                  ? `Não vai acontecer: ${proximaViagem.motivo_cancelamento}`
-                  : 'Esta viagem não vai acontecer'
-                : saidaAtrasada(proximaViagem)
-                ? `Saída prevista às ${proximaViagem.horario}`
-                : undefined
-            }
-            fundo={cancelada ? '#9F1D1D' : undefined}
-            accessibilityLabel={proximaViagemLabel}
-            onPress={abrirDetalheViagem}>
-            {aceitaPresenca(proximaViagem.status_viagem) ? (
-              <PresencaAcoes
-                key={proximaViagem.id}
-                viagem={proximaViagem}
-                confirmadaInicial={!!proximaViagem.status_confirmacao}
-                onMudou={(c) =>
-                  setProximaViagem((prev) =>
-                    prev ? { ...prev, status_confirmacao: c, status: c ? 'Confirmado' : 'Não confirmado' } : prev,
-                  )
-                }
-              />
-            ) : null}
-          </TripHeroCard>
-        )}
+        {/* Próximas viagens: deslizar para o lado mostra as seguintes (até 3) */}
+        {proximasViagens.length > 0 && <CarrosselViagens itens={proximasViagens} renderItem={cartaoDaViagem} />}
 
         {/* Enrolled Routes */}
         <View style={styles.rotasSection}>

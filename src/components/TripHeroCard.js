@@ -10,8 +10,17 @@ import { colors, spacing, textStyles } from '../theme';
 import Icon, { IconNames } from './Icon';
 import Tappable from './Tappable';
 
+// Cor do cartão e da etiqueta de data, por tom. Sem tom (motorista) o cartão fica como sempre foi.
+const TONS = {
+  agora: { fundo: '#047857', etiquetaFundo: '#BBF7D0', etiquetaTexto: '#064E3B' },
+  hoje: { fundo: '#0D5BCF', etiquetaFundo: '#FFFFFF', etiquetaTexto: '#0D5BCF' },
+  amanha: { fundo: '#475569', etiquetaFundo: '#E2E8F0', etiquetaTexto: '#334155' },
+  depois: { fundo: '#475569', etiquetaFundo: '#E2E8F0', etiquetaTexto: '#334155' },
+};
+
 const TripHeroCard = ({
   dayLabel,
+  tom = '',
   time,
   statusLabel,
   statusColor = colors.success.main,
@@ -23,7 +32,7 @@ const TripHeroCard = ({
   fundo = undefined,
   children = undefined,
 }) => (
-  <View style={[styles.card, fundo ? { backgroundColor: fundo } : null]}>
+  <View style={[styles.card, tom ? { backgroundColor: TONS[tom].fundo } : null, fundo ? { backgroundColor: fundo } : null]}>
     <Tappable
       navega
       onPress={onPress}
@@ -31,7 +40,13 @@ const TripHeroCard = ({
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}>
       <View style={styles.topRow}>
-        <Text style={styles.day}>{dayLabel}</Text>
+        {tom ? (
+          <View style={[styles.etiqueta, { backgroundColor: TONS[tom].etiquetaFundo }]}>
+            <Text style={[styles.etiquetaTexto, { color: TONS[tom].etiquetaTexto }]}>{dayLabel}</Text>
+          </View>
+        ) : (
+          <Text style={styles.day}>{dayLabel}</Text>
+        )}
         {statusLabel ? (
           <View style={[styles.badge, { backgroundColor: statusColor }]}>
             <Icon name={statusIcon} size="xs" color="#FFFFFF" />
@@ -69,6 +84,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   day: { ...textStyles.caption, color: '#DBEAFE', letterSpacing: 2, fontWeight: '700' },
+  etiqueta: { paddingHorizontal: spacing.md, paddingVertical: spacing.xs, borderRadius: 999 },
+  etiquetaTexto: { ...textStyles.caption, letterSpacing: 2, fontWeight: '800' },
   badge: {
     flexDirection: 'row',
     alignItems: 'center',
