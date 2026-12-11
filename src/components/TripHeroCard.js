@@ -21,6 +21,7 @@ const TONS = {
 const TripHeroCard = ({
   dayLabel,
   tom = '',
+  preencher = false,
   time,
   statusLabel,
   statusColor = colors.success.main,
@@ -32,9 +33,16 @@ const TripHeroCard = ({
   fundo = undefined,
   children = undefined,
 }) => (
-  <View style={[styles.card, tom ? { backgroundColor: TONS[tom].fundo } : null, fundo ? { backgroundColor: fundo } : null]}>
+  <View
+    style={[
+      styles.card,
+      preencher ? styles.preencher : null,
+      tom ? { backgroundColor: TONS[tom].fundo } : null,
+      fundo ? { backgroundColor: fundo } : null,
+    ]}>
     <Tappable
       navega
+      style={preencher ? styles.preencher : undefined}
       onPress={onPress}
       activeOpacity={0.85}
       accessibilityRole="button"
@@ -70,6 +78,8 @@ const TripHeroCard = ({
 );
 
 const styles = StyleSheet.create({
+  // No carrossel todos os cartões têm a altura do maior; os botões ficam colados embaixo.
+  preencher: { flex: 1 },
   card: {
     margin: spacing.base,
     marginTop: spacing.lg,

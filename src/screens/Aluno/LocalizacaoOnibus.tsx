@@ -327,7 +327,21 @@ const LocalizacaoOnibus: React.FC<Props> = ({ navigation, route }) => {
 
       {/* Cabeçalho no padrão do app (SubHeader), flutuando sobre o mapa */}
       <View style={styles.cabecalhoFlutuante} onLayout={(e) => setAlturaCabecalho(e.nativeEvent.layout.height)}>
-        <SubHeader titulo="Localização" subtitulo={rota.nome as string} onBack={() => navigation.goBack()} />
+        <SubHeader
+          titulo="Localização"
+          subtitulo={rota.nome as string}
+          onBack={() => navigation.goBack()}
+          direita={
+            // Quem chegou direto do cartão da home vai aos detalhes por aqui.
+            <TouchableOpacity
+              style={styles.botaoDetalhes}
+              onPress={() => navigation.replace('DetalheViagem', { rota, viagem })}
+              accessibilityRole="button"
+              accessibilityLabel="Detalhes da viagem">
+              <Icon name={IconNames.info} size="md" color={colors.primary.contrast} />
+            </TouchableOpacity>
+          }
+        />
       </View>
 
       {/* Info Panel */}
@@ -383,9 +397,7 @@ const LocalizacaoOnibus: React.FC<Props> = ({ navigation, route }) => {
         )}
 
         {/* Distance & ETA to the bus */}
-        {aBordo ? (
-          <Text style={styles.aBordoTexto}>Você está a bordo. O ônibus segue a sua posição.</Text>
-        ) : (
+        {aBordo ? null : (
         <View style={styles.infoRow}>
           <View
             style={styles.infoItem}
@@ -434,15 +446,6 @@ const LocalizacaoOnibus: React.FC<Props> = ({ navigation, route }) => {
           </View>
         </View>
         )}
-        {/* Quem chegou direto do cartão da home vai aos detalhes por aqui. */}
-        <TouchableOpacity
-          style={styles.linkDetalhes}
-          onPress={() => navigation.replace('DetalheViagem', { rota, viagem })}
-          accessibilityRole="button"
-          accessibilityLabel="Detalhes da viagem">
-          <Text style={styles.linkDetalhesTexto}>Detalhes da viagem</Text>
-          <Icon name={IconNames.chevronRight} size="sm" color={colors.primary.main} />
-        </TouchableOpacity>
           </>
         )}
       </View>
@@ -516,15 +519,14 @@ const styles = StyleSheet.create({
   },
   proximaNome: { ...textStyles.body, color: colors.text.primary, fontWeight: '600' },
   proximaEta: { ...textStyles.h3, color: colors.primary.main },
-  linkDetalhes: {
-    flexDirection: 'row',
+  botaoDetalhes: {
+    width: 46,
+    height: 46,
+    borderRadius: 23,
+    backgroundColor: 'rgba(255,255,255,0.2)',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: spacing.xs,
-    minHeight: 44,
-    marginTop: spacing.sm,
   },
-  linkDetalhesTexto: { ...textStyles.body, color: colors.primary.main, fontWeight: '600' },
   divisorPainel: {
     height: 1,
     backgroundColor: colors.border.light,
@@ -579,7 +581,6 @@ const styles = StyleSheet.create({
   },
   infoLabel: { ...textStyles.caption, color: colors.text.secondary, marginBottom: spacing.xxs },
   infoValue: { ...textStyles.h3, color: colors.primary.main },
-  aBordoTexto: { ...textStyles.body, color: colors.success.main, fontWeight: '600', textAlign: 'center' },
   infoDivider: { width: 1, backgroundColor: colors.border.light, marginHorizontal: spacing.base },
 
   minhaPosicao: {

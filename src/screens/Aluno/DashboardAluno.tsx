@@ -241,6 +241,7 @@ const DashboardAluno: React.FC<Props> = ({ navigation }) => {
       <TripHeroCard
         dayLabel={dayLabel(viagem.data)}
         tom={tomDaViagem(viagem)}
+        preencher
         time={viagem.horario}
         statusLabel={cancelada ? 'Cancelada' : viagem.status}
         statusColor={cancelada ? colors.error.dark : confirmada ? colors.success.main : colors.warning.main}
