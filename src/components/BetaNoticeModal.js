@@ -7,7 +7,8 @@ import { colors, spacing } from '../theme';
 import { FeedbackBadge } from './FeedbackButton';
 import ModalApp from './ModalApp';
 
-const BetaNoticeModal = ({ visible, onConfirm }) => (
+// comPosicaoDoOnibus: a localização colaborativa está ligada, então o aluno pode ver o ônibus no lugar errado.
+const BetaNoticeModal = ({ visible, onConfirm, comPosicaoDoOnibus = false }) => (
   <ModalApp visible={visible} transparent animationType="fade" onRequestClose={onConfirm}>
     <View style={styles.overlay}>
       <View style={styles.card}>
@@ -21,6 +22,13 @@ const BetaNoticeModal = ({ visible, onConfirm }) => (
           Parte do seu trabalho aqui é nos avisar quando algo der errado, parecer estranho ou
           estiver faltando. Segure o botão amarelo no canto da tela, em qualquer momento. Dá para arrastá-lo para outro lugar.
         </Text>
+        {comPosicaoDoOnibus ? (
+          <Text style={styles.paragrafo}>
+            O ônibus é localizado pelo celular dos alunos que estão nele. Se a posição no mapa parecer{' '}
+            <Text style={styles.destaque}>errada</Text>, por exemplo porque alguém compartilha sem estar no
+            ônibus, avise pelo mesmo botão amarelo.
+          </Text>
+        ) : null}
         <View style={styles.faixa}>
           <FeedbackBadge size={36} />
           <Text style={styles.faixaTexto}>

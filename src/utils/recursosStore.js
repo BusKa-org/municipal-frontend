@@ -4,6 +4,8 @@
 import { buscarRecursos } from '../services/recursosService';
 
 export const LOCALIZACAO_COLABORATIVA = 'localizacao_colaborativa';
+// Botão amarelo de feedback e aviso de beta-tester: parte da demo.
+export const BETA_TESTER = 'beta_tester';
 export const VALIDADE_MS = 60_000;
 
 let valores = {};

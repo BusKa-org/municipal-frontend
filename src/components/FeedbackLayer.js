@@ -8,10 +8,15 @@ import BetaNoticeModal from './BetaNoticeModal';
 import { useAuth } from '../contexts/AuthContext';
 import { Storage } from '../utils/storage';
 import { betaNoticeKey, shouldShowBetaNotice } from '../utils/feedback';
+import { useRecurso } from '../hooks/useRecurso';
+import { BETA_TESTER, LOCALIZACAO_COLABORATIVA } from '../utils/recursosStore';
 
 const FeedbackLayer = () => {
   const { user } = useAuth();
   const [noticeVisible, setNoticeVisible] = useState(false);
+  // O servidor liga e desliga o beta-tester (botão e aviso) sem publicar versão nova.
+  const betaLigado = useRecurso(BETA_TESTER);
+  const comPosicaoDoOnibus = useRecurso(LOCALIZACAO_COLABORATIVA);
 
   const userId = user?.id;
 
@@ -42,10 +47,16 @@ const FeedbackLayer = () => {
     }
   };
 
+  if (!betaLigado) return null;
+
   return (
     <>
       <FeedbackAcesso />
-      <BetaNoticeModal visible={noticeVisible} onConfirm={handleConfirmarAviso} />
+      <BetaNoticeModal
+        visible={noticeVisible}
+        onConfirm={handleConfirmarAviso}
+        comPosicaoDoOnibus={comPosicaoDoOnibus}
+      />
     </>
   );
 };

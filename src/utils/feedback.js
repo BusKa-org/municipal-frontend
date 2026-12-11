@@ -43,4 +43,5 @@ export const buildFeedbackPayload = ({ tipo, mensagem, tela, plataforma, version
 // O aviso aparece quando não há registro de que o usuário já o viu.
 export const shouldShowBetaNotice = valorGuardado => !valorGuardado;
 
-export const betaNoticeKey = userId => `beta_notice_visto:${userId}`;
+// v2: o aviso ganhou o parágrafo da posição do ônibus, então todo mundo vê a versão nova uma vez.
+export const betaNoticeKey = userId => `beta_notice_visto_v2:${userId}`;

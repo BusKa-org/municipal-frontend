@@ -42,7 +42,7 @@ test('a versão do feedback leva o versionCode quando existe', () => {
 test('shouldShowBetaNotice e a chave por usuário', () => {
   expect(shouldShowBetaNotice(null)).toBe(true);
   expect(shouldShowBetaNotice('1')).toBe(false);
-  expect(betaNoticeKey('abc')).toBe('beta_notice_visto:abc');
+  expect(betaNoticeKey('abc')).toBe('beta_notice_visto_v2:abc');
 });
 
 test('o aparelho vai no payload e some quando não há dados', () => {

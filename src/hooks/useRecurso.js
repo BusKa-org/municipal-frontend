@@ -25,3 +25,15 @@ export const useRecurso = nome => {
 
   return ligado;
 };
+
+// Só lê a última leitura e acompanha as mudanças, sem buscar no servidor. Para componentes que
+// existem em muitas cópias (os modais): quem busca é quem usa useRecurso, uma vez.
+export const useRecursoLido = nome => {
+  const [ligado, setLigado] = useState(recursoLigado(nome));
+  useEffect(() => {
+    const sincronizar = () => setLigado(recursoLigado(nome));
+    sincronizar();
+    return escutarRecursos(sincronizar);
+  }, [nome]);
+  return ligado;
+};
