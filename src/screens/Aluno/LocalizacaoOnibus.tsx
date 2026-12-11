@@ -335,7 +335,7 @@ const LocalizacaoOnibus: React.FC<Props> = ({ navigation, route }) => {
             // Quem chegou direto do cartão da home vai aos detalhes por aqui.
             <TouchableOpacity
               style={styles.botaoDetalhes}
-              onPress={() => navigation.replace('DetalheViagem', { rota, viagem })}
+              onPress={() => navigation.navigate('DetalheViagem', { rota, viagem })}
               accessibilityRole="button"
               accessibilityLabel="Detalhes da viagem">
               <Icon name={IconNames.info} size="md" color={colors.primary.contrast} />
