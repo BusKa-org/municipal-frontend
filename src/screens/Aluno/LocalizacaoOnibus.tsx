@@ -8,6 +8,7 @@ import {
   View,
 } from 'react-native';
 import TelaSegura from '../../components/TelaSegura';
+import { useToast } from '../../components/Toast';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { RouteProp } from '@react-navigation/native';
 import { borderRadius, colors, shadows, spacing, textStyles } from '../../theme';
@@ -150,6 +151,11 @@ const LocalizacaoOnibus: React.FC<Props> = ({ navigation, route }) => {
   const destinoId = presenca.folhaProps.inicial.desembarqueId ?? null;
   const [mostrarTodas, setMostrarTodas] = useState(false);
   const temParadasDoAluno = temDestaque(pontosRota as never, embarqueId, destinoId);
+  const toast = useToast();
+  const alternarParadas = () => {
+    toast.info(mostrarTodas ? 'Mostrando só as suas paradas' : 'Mostrando todas as paradas da rota');
+    setMostrarTodas((v) => !v);
+  };
   // O mapa segue o ônibus até o aluno arrastar ou dar zoom; aí aparece o botão para voltar a seguir.
   const [seguindo, setSeguindo] = useState(true);
 
@@ -305,8 +311,7 @@ const LocalizacaoOnibus: React.FC<Props> = ({ navigation, route }) => {
             }
             posicaoAluno={aBordo ? null : posicaoAluno}
             rotaCoordenadas={rotaPlanejada}
-            // A pílula Ver todas as paradas ocupa uma faixa embaixo do cabeçalho: o enquadramento a evita.
-            margemSuperior={alturaCabecalho + (temParadasDoAluno ? 52 : 0)}
+            margemSuperior={alturaCabecalho}
             margemInferior={alturaPainel}
             centralizarTick={centralizarTick}
             onSeguirChange={setSeguindo}
@@ -328,14 +333,21 @@ const LocalizacaoOnibus: React.FC<Props> = ({ navigation, route }) => {
         {mostrarEstado && <Text style={styles.bolhaTexto}>{ESTADOS[estadoExibido].texto}</Text>}
       </TouchableOpacity>
 
-      {/* Só aparece com paradas do aluno em destaque: alterna entre as dele e todas */}
+      {/* Só aparece com paradas do aluno em destaque: alterna entre as dele e todas. Fica ao lado do
+          botão de centralizar; aceso quando mostra todas, e um aviso rápido diz o que mudou. */}
       {temParadasDoAluno && (
         <TouchableOpacity
-          style={[styles.pilulaMapa, { top: alturaCabecalho + 52 }]}
-          onPress={() => setMostrarTodas((v) => !v)}
+          style={[
+            styles.botaoRedondo,
+            styles.botaoParadas,
+            { bottom: alturaPainel + spacing.base + 52 + spacing.sm },
+            mostrarTodas && styles.botaoParadasAceso,
+          ]}
+          onPress={alternarParadas}
           accessibilityRole="button"
+          accessibilityState={{ selected: mostrarTodas }}
           accessibilityLabel={mostrarTodas ? 'Mostrar só as minhas paradas' : 'Ver todas as paradas'}>
-          <Text style={styles.pilulaMapaTexto}>{mostrarTodas ? 'Só as minhas paradas' : 'Ver todas as paradas'}</Text>
+          <Icon name="layers" size="lg" color={mostrarTodas ? '#FFFFFF' : colors.solid.blue} />
         </TouchableOpacity>
       )}
 
@@ -633,6 +645,20 @@ const styles = StyleSheet.create({
     ...shadows.lg,
   },
   minhaPosicaoApagada: { opacity: 0.4 },
+  // Mesmo desenho do botão de centralizar, branco quando apagado e azul quando aceso.
+  botaoRedondo: {
+    position: 'absolute',
+    right: spacing.base,
+    width: 52,
+    height: 52,
+    borderRadius: 26,
+    alignItems: 'center',
+    justifyContent: 'center',
+    zIndex: 15,
+    ...shadows.lg,
+  },
+  botaoParadas: { backgroundColor: colors.background.paper },
+  botaoParadasAceso: { backgroundColor: colors.solid.blue },
   pilulaMapa: {
     position: 'absolute',
     left: spacing.base,

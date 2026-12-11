@@ -232,7 +232,7 @@ export function buildLeafletHtml(): string {
               lista.map(function (m) { return [m.latitude, m.longitude]; }),
               {
                 paddingTopLeft: [40, 40 + this.margemTopo],
-                paddingBottomRight: [40, 40 + this.margemBase],
+                paddingBottomRight: [84, 40 + this.margemBase],
                 animate: false,
               }
             );

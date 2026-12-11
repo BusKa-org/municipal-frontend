@@ -14,6 +14,8 @@ type LeafletMarker = LeafletNS.Marker;
 
 const ZOOM_CENTRALIZAR = 16;
 const SEM_IDS: string[] = [];
+// Os botões redondos ficam na borda direita (52 + 16 de folga): nenhuma parada pode parar embaixo deles.
+const LARGURA_BOTOES = 84;
 
 export default function LocationMap({
   pontosRota,
@@ -279,7 +281,7 @@ export default function LocationMap({
         marcadores.map((m) => [m.latitude, m.longitude] as [number, number]),
         {
           paddingTopLeft: [40, 40 + margemSuperior],
-          paddingBottomRight: [40, 40 + margemInferior],
+          paddingBottomRight: [LARGURA_BOTOES, 40 + margemInferior],
           animate: false, // animada, o zoomstart chega depois e conta como gesto do aluno
         },
       );
