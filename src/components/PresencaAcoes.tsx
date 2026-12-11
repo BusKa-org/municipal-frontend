@@ -74,6 +74,7 @@ const PresencaAcoes = ({ viagem, confirmadaInicial, onMudou }: Props) => {
       <DialogoConfirmacao
         visible={dialogo}
         titulo="Cancelar presença?"
+        botoesIguais
         resumo="O motorista deixa de contar com você nesta viagem."
         onCancelar={() => setDialogo(false)}
         principal={{ texto: 'Manter presença', cor: colors.success.main, onPress: () => setDialogo(false) }}

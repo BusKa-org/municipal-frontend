@@ -7,8 +7,19 @@ import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from 'rea
 import { colors, spacing, textStyles } from '../theme';
 import ModalApp from './ModalApp';
 
-// botoes (lista) tem prioridade sobre principal e secundario. O primeiro botão é o maior.
-const DialogoConfirmacao = ({ visible, titulo, resumo, onCancelar, principal, secundario, botoes, children }) => {
+// botoes (lista) tem prioridade sobre principal e secundario. O primeiro botão é o maior,
+// salvo com botoesIguais (o aluno decide entre duas respostas de peso igual).
+const DialogoConfirmacao = ({
+  visible,
+  titulo,
+  resumo,
+  onCancelar,
+  principal,
+  secundario,
+  botoes,
+  botoesIguais,
+  children,
+}) => {
   const lista = botoes || [principal, secundario];
   return (
     <ModalApp visible={visible} transparent animationType="fade" onRequestClose={onCancelar} accessibilityViewIsModal>
@@ -29,7 +40,7 @@ const DialogoConfirmacao = ({ visible, titulo, resumo, onCancelar, principal, se
           {lista.map((botao, i) => (
             <TouchableOpacity
               key={`${i}-${botao.texto}`}
-              style={[styles.botao, i > 0 && styles.botaoSecundario, { backgroundColor: botao.cor }]}
+              style={[styles.botao, i > 0 && styles.botaoSecundario, i > 0 && botoesIguais && styles.botaoIgual, { backgroundColor: botao.cor }]}
               onPress={botao.onPress}
               disabled={botao.carregando}
               accessibilityRole="button"
@@ -68,6 +79,7 @@ const styles = StyleSheet.create({
   botao: { minHeight: 72, borderRadius: 16, alignItems: 'center', justifyContent: 'center', paddingHorizontal: spacing.md },
   botaoTexto: { color: '#FFFFFF', fontSize: 22, fontWeight: '700', textAlign: 'center' },
   botaoSecundario: { minHeight: 64, marginTop: 16 },
+  botaoIgual: { minHeight: 72 },
 });
 
 export default DialogoConfirmacao;
