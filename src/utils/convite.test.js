@@ -215,3 +215,26 @@ describe('instituições escolhidas no cadastro', () => {
     expect(instituicoesIniciais({instituicao: null, instituicoesOpcoes: opcoes})).toEqual([]);
   });
 });
+
+describe('seletor de instituições do convite', () => {
+  const {filtrarInstituicoes, nomesDasMarcadas, alternarInstituicao} = require('./convite');
+  const opcoes = [
+    {id: 'a', nome: 'UEPB - Central de Aulas'},
+    {id: 'b', nome: 'UFCG'},
+    {id: 'c', nome: 'Cesrei Faculdade'},
+  ];
+
+  test('busca sem acento e sem maiúscula; texto vazio traz todas', () => {
+    expect(filtrarInstituicoes(opcoes, 'uepb').map(o => o.id)).toEqual(['a']);
+    expect(filtrarInstituicoes(opcoes, 'CESREI').map(o => o.id)).toEqual(['c']);
+    expect(filtrarInstituicoes(opcoes, '')).toHaveLength(3);
+  });
+
+  test('marca uma, busca e marca outra, tocar de novo desmarca', () => {
+    let marcadas = alternarInstituicao([], 'b');
+    marcadas = alternarInstituicao(marcadas, 'a');
+    expect(nomesDasMarcadas(opcoes, marcadas)).toBe('UFCG, UEPB - Central de Aulas');
+    marcadas = alternarInstituicao(marcadas, 'b');
+    expect(nomesDasMarcadas(opcoes, marcadas)).toBe('UEPB - Central de Aulas');
+  });
+});

@@ -1,5 +1,6 @@
 import {calcAge, toIsoDate} from './dataNascimento';
 import {onlyDigits} from './masks';
+import {semAcento} from './pontosRota';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -205,4 +206,26 @@ export const instituicoesIniciais = convite => {
 export const alternarInstituicao = (marcadas, id) => {
   if (marcadas.includes(id)) return marcadas.filter(atual => atual !== id);
   return [...marcadas, id];
+};
+
+// Busca nas instituições da rota do convite, sem acento e sem diferenciar maiúscula.
+export const filtrarInstituicoes = (opcoes, texto) => {
+  const termo = semAcento(texto);
+  const achadas = [];
+  for (const opcao of opcoes || []) {
+    const alvo = semAcento(`${opcao.nome} ${opcao.sigla || ''}`);
+    if (alvo.includes(termo)) achadas.push(opcao);
+  }
+  return achadas;
+};
+
+// Nomes das marcadas, na ordem em que o aluno marcou (a primeira é a principal).
+export const nomesDasMarcadas = (opcoes, marcadas) => {
+  const nomes = [];
+  for (const id of marcadas) {
+    for (const opcao of opcoes || []) {
+      if (opcao.id === id) nomes.push(opcao.nome);
+    }
+  }
+  return nomes.join(', ');
 };

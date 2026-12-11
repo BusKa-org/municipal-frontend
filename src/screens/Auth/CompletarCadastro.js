@@ -1,8 +1,9 @@
-import React, {useEffect, useRef, useState} from 'react';
+import React, {useCallback, useEffect, useRef, useState} from 'react';
 import {ActivityIndicator, Linking, Platform, ScrollView, Text, TextInput, View, StyleSheet} from 'react-native';
 import {useAuth} from '../../contexts/AuthContext';
 import {Icon, IconNames} from '../../components';
 import Tappable from '../../components/Tappable';
+import SeletorInstituicao from '../../components/SeletorInstituicao';
 import {colors, spacing, borderRadius} from '../../theme';
 import {conviteService} from '../../services/conviteService';
 import apiConfig from '../../config/api';
@@ -11,6 +12,8 @@ import {formatCep, formatCpf, formatDate, formatPhone} from '../../utils/masks';
 import {camposDoCep, cepParaConsulta, mensagemErroCep} from '../../utils/cep';
 import {
   alternarInstituicao,
+  filtrarInstituicoes,
+  nomesDasMarcadas,
   destinoPosAceite,
   ehMenor,
   instituicoesIniciais,
@@ -49,6 +52,12 @@ const CompletarCadastro = ({navigation, route}) => {
   const {token, email, pin, convite, termos} = params;
 
   const [form, setForm] = useState(() => ({...FORM_VAZIO, instituicaoIds: instituicoesIniciais(convite)}));
+  const opcoesInstituicao = convite.instituicoesOpcoes;
+  // Estável: o seletor refaz a busca quando a função muda.
+  const buscarInstituicao = useCallback(
+    async texto => filtrarInstituicoes(opcoesInstituicao, texto),
+    [opcoesInstituicao],
+  );
   const [erros, setErros] = useState({});
   const [focused, setFocused] = useState('');
   const [mostrarSenha, setMostrarSenha] = useState(false);
@@ -271,28 +280,16 @@ const CompletarCadastro = ({navigation, route}) => {
         <>
           <Text style={styles.sectionTitle}>Suas instituições</Text>
           <Text style={local.ajudaInstituicao}>
-            Marque onde você estuda. Pode marcar mais de uma; a primeira marcada é a principal.
+            Procure e toque para marcar onde você estuda. Pode marcar mais de uma; tocar de novo desmarca. A
+            primeira marcada é a principal.
           </Text>
-          {convite.instituicoesOpcoes.map(opcao => {
-            const marcada = form.instituicaoIds.includes(opcao.id);
-            return (
-              <Tappable
-                key={opcao.id}
-                style={local.aceiteLinha}
-                onPress={() => mudar('instituicaoIds', alternarInstituicao(form.instituicaoIds, opcao.id))}
-                sombra={false}
-                accessibilityRole="checkbox"
-                accessibilityState={{checked: marcada}}
-                accessibilityLabel={opcao.nome}>
-                <Icon
-                  name={marcada ? 'check-box' : 'check-box-outline-blank'}
-                  size="lg"
-                  color={marcada ? '#0347D0' : colors.neutral[400]}
-                />
-                <Text style={local.aceiteTexto}>{opcao.nome}</Text>
-              </Tappable>
-            );
-          })}
+          <SeletorInstituicao
+            nomeAtual={nomesDasMarcadas(convite.instituicoesOpcoes, form.instituicaoIds)}
+            placeholder="Escolha suas instituições"
+            selecionadosIds={form.instituicaoIds}
+            buscar={buscarInstituicao}
+            onEscolher={id => mudar('instituicaoIds', alternarInstituicao(form.instituicaoIds, id))}
+          />
           {erroDoCampo('instituicaoIds')}
         </>
       ) : null}

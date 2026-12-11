@@ -2,6 +2,8 @@
  * Campo "Instituição": mostra a instituição atual e abre uma busca no servidor. Não há texto livre:
  * só dá para escolher uma instituição que existe. A lista traz os melhores resultados primeiro e
  * mostra só os primeiros; para achar outra, é só continuar digitando.
+ *
+ * Com selecionadosIds, escolhe várias: tocar marca ou desmarca e a lista fica aberta para buscar outra.
  */
 import React, { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
@@ -13,7 +15,8 @@ import { criarBuscaRemota } from '../utils/buscaRemota';
 export const LIMITE_RESULTADOS = 20;
 
 // buscar(texto) devolve [{ id, nome, sigla }]; onEscolher(id, nome).
-const SeletorInstituicao = ({ nomeAtual, valorId, buscar, onEscolher, desabilitado }) => {
+const SeletorInstituicao = ({ nomeAtual, valorId, buscar, onEscolher, desabilitado, selecionadosIds, placeholder }) => {
+  const varias = Array.isArray(selecionadosIds);
   const [aberto, setAberto] = useState(false);
   const [texto, setTexto] = useState('');
   const [estado, setEstado] = useState({ carregando: false, erro: false, itens: [] });
@@ -45,11 +48,12 @@ const SeletorInstituicao = ({ nomeAtual, valorId, buscar, onEscolher, desabilita
   };
 
   const escolher = item => {
-    fechar();
+    if (!varias) fechar();
     onEscolher(item.id, item.nome);
   };
 
-  const rotulo = nomeAtual || 'Escolha sua instituição';
+  const marcada = item => (varias ? selecionadosIds.includes(item.id) : item.id === valorId);
+  const rotulo = nomeAtual || placeholder || 'Escolha sua instituição';
   const cheio = estado.itens.length >= LIMITE_RESULTADOS;
 
   return (
@@ -71,7 +75,7 @@ const SeletorInstituicao = ({ nomeAtual, valorId, buscar, onEscolher, desabilita
           <TouchableOpacity style={StyleSheet.absoluteFill} onPress={fechar} accessibilityLabel="Fechar" />
           <View style={styles.folha}>
             <Text style={styles.titulo} accessibilityRole="header">
-              Escolha sua instituição
+              {varias ? 'Escolha suas instituições' : 'Escolha sua instituição'}
             </Text>
             <View style={styles.busca}>
               <Icon name={IconNames.search} size="md" color={colors.text.secondary} />
@@ -107,17 +111,22 @@ const SeletorInstituicao = ({ nomeAtual, valorId, buscar, onEscolher, desabilita
                   <TouchableOpacity
                     style={styles.linha}
                     onPress={() => escolher(item)}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected: item.id === valorId }}>
+                    accessibilityRole={varias ? 'checkbox' : 'button'}
+                    accessibilityState={varias ? { checked: marcada(item) } : { selected: marcada(item) }}>
                     <View style={styles.linhaTextos}>
                       <Text style={styles.linhaTexto}>{item.nome}</Text>
                       {item.sigla ? <Text style={styles.linhaSigla}>{item.sigla}</Text> : null}
                     </View>
-                    {item.id === valorId ? <Icon name={IconNames.check} size="md" color={colors.primary.main} /> : null}
+                    {marcada(item) ? <Icon name={IconNames.check} size="md" color={colors.primary.main} /> : null}
                   </TouchableOpacity>
                 )}
               />
             )}
+            {varias ? (
+              <TouchableOpacity style={styles.pronto} onPress={fechar} accessibilityRole="button">
+                <Text style={styles.prontoTexto}>Pronto</Text>
+              </TouchableOpacity>
+            ) : null}
           </View>
         </View>
       </ModalApp>
@@ -179,6 +188,15 @@ const styles = StyleSheet.create({
   linhaSigla: { ...textStyles.caption, color: colors.text.secondary },
   vazio: { ...textStyles.body, color: colors.text.secondary, textAlign: 'center', paddingVertical: spacing.lg },
   dica: { ...textStyles.caption, color: colors.text.secondary, textAlign: 'center', paddingVertical: spacing.md },
+  pronto: {
+    marginTop: spacing.md,
+    minHeight: 48,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: borderRadius.md,
+    backgroundColor: colors.primary.main,
+  },
+  prontoTexto: { ...textStyles.body, color: '#FFFFFF', fontFamily: 'Inter-SemiBold' },
   erro: { ...textStyles.body, color: colors.error.main, textAlign: 'center', paddingVertical: spacing.lg },
 });
 
