@@ -1,7 +1,8 @@
 /**
  * Demo: cartão para o aluno confirmado compartilhar a localização do ônibus quando o motorista
  * não usa o app, e para pedir aos colegas que compartilhem. Some sozinho quando o servidor não
- * liga o recurso, então fora da demo a tela fica como sempre foi.
+ * liga o recurso (chave localizacao_colaborativa), então fora da demo a tela fica como sempre foi.
+ * Com `compacto` vira só um botão, para a home do aluno.
  */
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Platform, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
@@ -22,12 +23,21 @@ import {
 import type { EstadoColaborativo } from '../services/compartilharLocalizacao';
 import { avisoSemCompartilhamento, mensagemDoPedido } from '../utils/colaborativa';
 import { abrirAjustesDeBateria, bateriaRestringida } from '../services/servicoViagem';
+import { useRecurso } from '../hooks/useRecurso';
+import { LOCALIZACAO_COLABORATIVA } from '../utils/recursosStore';
 
 const RELER_ESTADO_MS = 20_000;
 
-type Props = { viagemId?: string };
+type Props = {
+  viagemId?: string;
+  /** Só o botão, sem texto nem "Pedir aos colegas". */
+  compacto?: boolean;
+  /** Chamado depois que o compartilhamento começou (a home leva o aluno ao mapa). */
+  aoComecar?: () => void;
+};
 
-const CompartilharLocalizacao: React.FC<Props> = ({ viagemId }) => {
+const CompartilharLocalizacao: React.FC<Props> = ({ viagemId, compacto = false, aoComecar }) => {
+  const ligado = useRecurso(LOCALIZACAO_COLABORATIVA);
   const toast = useToast();
   const emFoco = useIsFocused();
   const [estado, setEstado] = useState<EstadoColaborativo | null>(null);
@@ -46,11 +56,11 @@ const CompartilharLocalizacao: React.FC<Props> = ({ viagemId }) => {
   }, [viagemId]);
 
   useEffect(() => {
-    if (!emFoco || !viagemId) return;
+    if (!ligado || !emFoco || !viagemId) return;
     buscar();
     const intervalo = setInterval(buscar, RELER_ESTADO_MS);
     return () => clearInterval(intervalo);
-  }, [emFoco, viagemId, buscar]);
+  }, [ligado, emFoco, viagemId, buscar]);
 
   // Quem para por ter chegado ao destino é avisado, para saber que o envio terminou.
   const compartilhavaAntes = useRef(euCompartilho);
@@ -68,7 +78,7 @@ const CompartilharLocalizacao: React.FC<Props> = ({ viagemId }) => {
     [viagemId, toast],
   );
 
-  if (!viagemId || !estado || !estado.ativa) return null;
+  if (!ligado || !viagemId || !estado || !estado.ativa) return null;
   if (!estado.pode_compartilhar && !euCompartilho) return null;
 
   const total = estado.compartilhando ?? 0;
@@ -84,6 +94,7 @@ const CompartilharLocalizacao: React.FC<Props> = ({ viagemId }) => {
       // Com a economia de bateria ligada, o Android (e mais ainda Xiaomi, Samsung, Motorola) pode
       // parar o envio com o app fechado. Pede na hora, pela janela de um toque do sistema.
       if (resultado === 'ok' && (await bateriaRestringida())) await abrirAjustesDeBateria();
+      if (resultado === 'ok') aoComecar?.();
     } finally {
       setOcupado(false);
       buscar();
@@ -119,6 +130,68 @@ const CompartilharLocalizacao: React.FC<Props> = ({ viagemId }) => {
     Platform.OS === 'web'
       ? 'Deixe esta aba aberta e a tela acesa.'
       : 'Continua funcionando com a tela bloqueada.';
+  // O navegador sem Wake Lock (iPhone antigo) deixa a tela apagar e o envio para.
+  const navegadorSemTelaAcesa =
+    Platform.OS === 'web' && typeof navigator !== 'undefined' && !(navigator as { wakeLock?: unknown }).wakeLock;
+
+  const dialogos = (
+    <>
+      <DialogoConfirmacao
+        visible={dialogo}
+        titulo="Você está dentro do ônibus?"
+        resumo="Só compartilhe se você já estiver dentro do ônibus. A sua localização vai aparecer como a posição do ônibus para os colegas, sem o seu nome. Você pode parar quando quiser, e as posições são apagadas quando a viagem termina."
+        onCancelar={() => setDialogo(false)}
+        principal={{ texto: 'Estou no ônibus', cor: colors.primary.main, onPress: comecar }}
+        secundario={{
+          texto: 'Agora não',
+          cor: colors.background.default,
+          corTexto: colors.text.primary,
+          onPress: () => setDialogo(false),
+        }}
+      />
+
+      <DialogoConfirmacao
+        visible={perguntandoChegada}
+        titulo="Você chegou ao seu destino?"
+        resumo="Se você já desceu, paramos de compartilhar a sua localização. Sem resposta em 1 minuto, paramos sozinhos."
+        onCancelar={() => responderChegada(false)}
+        principal={{ texto: 'Cheguei, parar de compartilhar', cor: colors.primary.main, onPress: () => responderChegada(true) }}
+        secundario={{
+          texto: 'Ainda estou no ônibus',
+          cor: colors.background.default,
+          corTexto: colors.text.primary,
+          onPress: () => responderChegada(false),
+        }}
+      />
+    </>
+  );
+
+  if (compacto) {
+    return (
+      <View style={styles.compacto}>
+        {euCompartilho ? (
+          <TouchableOpacity
+            style={[styles.botaoCompacto, styles.botaoCompartilhando]}
+            onPress={parar}
+            disabled={ocupado}
+            accessibilityRole="button"
+            accessibilityLabel="Você está compartilhando o ônibus. Toque para parar.">
+            {ocupado ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.textoBotao}>Compartilhando o ônibus. Parar</Text>}
+          </TouchableOpacity>
+        ) : (
+          <TouchableOpacity
+            style={styles.botaoCompacto}
+            onPress={() => setDialogo(true)}
+            disabled={ocupado}
+            accessibilityRole="button"
+            accessibilityLabel="Estou no ônibus, compartilhar a localização">
+            {ocupado ? <ActivityIndicator color={colors.primary.main} /> : <Text style={styles.textoCompacto}>Estou no ônibus, compartilhar</Text>}
+          </TouchableOpacity>
+        )}
+        {dialogos}
+      </View>
+    );
+  }
 
   return (
     <View style={styles.cartao}>
@@ -132,6 +205,9 @@ const CompartilharLocalizacao: React.FC<Props> = ({ viagemId }) => {
       </Text>
       {total > 0 ? <Text style={styles.contagem}>{textoPessoas}</Text> : null}
       {aviso ? <Text style={styles.aviso}>{aviso}</Text> : null}
+      {euCompartilho && navegadorSemTelaAcesa ? (
+        <Text style={styles.aviso}>Este navegador pode apagar a tela e parar o envio. Mantenha a tela ligada.</Text>
+      ) : null}
 
       {euCompartilho ? (
         <TouchableOpacity
@@ -165,33 +241,7 @@ const CompartilharLocalizacao: React.FC<Props> = ({ viagemId }) => {
         </>
       )}
 
-      <DialogoConfirmacao
-        visible={dialogo}
-        titulo="Compartilhar a localização do ônibus?"
-        resumo="O seu celular vai enviar a sua posição enquanto você estiver no ônibus. Os colegas veem só o ônibus no mapa, sem o seu nome. Você pode parar quando quiser, e as posições são apagadas quando a viagem termina."
-        onCancelar={() => setDialogo(false)}
-        principal={{ texto: 'Compartilhar', cor: colors.primary.main, onPress: comecar }}
-        secundario={{
-          texto: 'Agora não',
-          cor: colors.background.default,
-          corTexto: colors.text.primary,
-          onPress: () => setDialogo(false),
-        }}
-      />
-
-      <DialogoConfirmacao
-        visible={perguntandoChegada}
-        titulo="Você chegou ao seu destino?"
-        resumo="Se você já desceu, paramos de compartilhar a sua localização. Sem resposta em 1 minuto, paramos sozinhos."
-        onCancelar={() => responderChegada(false)}
-        principal={{ texto: 'Cheguei, parar de compartilhar', cor: colors.primary.main, onPress: () => responderChegada(true) }}
-        secundario={{
-          texto: 'Ainda estou no ônibus',
-          cor: colors.background.default,
-          corTexto: colors.text.primary,
-          onPress: () => responderChegada(false),
-        }}
-      />
+      {dialogos}
     </View>
   );
 };
@@ -219,6 +269,17 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
   },
   botaoSecundario: { backgroundColor: colors.background.default },
+  compacto: { marginTop: spacing.sm },
+  botaoCompacto: {
+    minHeight: 52,
+    borderRadius: borderRadius.md,
+    backgroundColor: '#FFFFFF',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: spacing.md,
+  },
+  botaoCompartilhando: { backgroundColor: colors.success.main },
+  textoCompacto: { color: colors.primary.main, fontSize: 16, fontWeight: '700' },
   textoBotao: { color: '#FFFFFF', fontSize: 16, fontWeight: '700' },
   textoSecundario: { color: colors.text.primary, fontSize: 16, fontWeight: '600' },
 });

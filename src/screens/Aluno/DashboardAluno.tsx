@@ -30,6 +30,7 @@ import { CACHE_VIAGENS_ALUNO, chaveDoCache, guardarCache, lerCache } from '../..
 import { horaCurta } from '../../utils/viagemPainel';
 import AgoraCard from '../../components/AgoraCard';
 import CarrosselViagens from '../../components/CarrosselViagens';
+import CompartilharLocalizacao from '../../components/CompartilharLocalizacao';
 import PresencaAcoes from '../../components/PresencaAcoes';
 import { aceitaPresenca } from '../../utils/presenca';
 import MiniMapaOnibus from '../../components/MiniMapaOnibus';
@@ -176,14 +177,21 @@ const DashboardAluno: React.FC<Props> = ({ navigation }) => {
   })();
 
   // Viagem de hoje com ônibus para acompanhar abre direto o mapa; as outras abrem os detalhes.
+  const abrirMapa = (viagem: ProximaViagem) => {
+    const rota = (rotasCadastradas as unknown[]).find(
+      (r: unknown) => (r as Record<string, unknown>).id === viagem.rota_id,
+    ) ?? { id: viagem.rota_id, nome: viagem.rota_nome };
+    navigation.navigate('LocalizacaoOnibus', { rota, viagem });
+  };
+
   const abrirViagem = (viagem: ProximaViagem) => {
+    if (abreTelaDoOnibus(viagem)) {
+      abrirMapa(viagem);
+      return;
+    }
     const rota = (rotasCadastradas as unknown[]).find(
       (r: unknown) => (r as Record<string, unknown>).id === viagem.rota_id,
     );
-    if (abreTelaDoOnibus(viagem)) {
-      navigation.navigate('LocalizacaoOnibus', { rota: rota ?? { id: viagem.rota_id, nome: viagem.rota_nome }, viagem });
-      return;
-    }
     if (rota) navigation.navigate('DetalheViagem', { rota, viagem });
   };
 
@@ -266,6 +274,11 @@ const DashboardAluno: React.FC<Props> = ({ navigation }) => {
               )
             }
           />
+        ) : null}
+        {/* Demo: quem já está no ônibus compartilha daqui e cai direto no mapa. Só no primeiro cartão
+            para não consultar o servidor por cartão. Some sozinho com a chave desligada. */}
+        {viagem.id === proximaViagem?.id && viagem.status_confirmacao && tomDaViagem(viagem) === 'hoje' ? (
+          <CompartilharLocalizacao viagemId={viagem.id} compacto aoComecar={() => abrirMapa(viagem)} />
         ) : null}
       </TripHeroCard>
     );
@@ -428,6 +441,9 @@ const DashboardAluno: React.FC<Props> = ({ navigation }) => {
               confirmadaInicial={!!todayTrip.status_confirmacao}
               onMudou={(c) => setTodayTrip((prev) => (prev ? { ...prev, status_confirmacao: c } : prev))}
             />
+            {todayTrip.status_confirmacao ? (
+              <CompartilharLocalizacao viagemId={todayTrip.id} compacto aoComecar={() => abrirLocalizacao()} />
+            ) : null}
           </AgoraCard>
         )}
 
