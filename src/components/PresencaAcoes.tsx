@@ -10,7 +10,7 @@ import DialogoConfirmacao from './DialogoConfirmacao';
 import Icon, { IconNames } from './Icon';
 import { colors, spacing, textStyles } from '../theme';
 import { usePresencaViagem } from '../hooks/usePresencaViagem';
-import EscolhaPontoSheet, { LinhaDosPontos } from './EscolhaPontoSheet';
+import EscolhaPontoSheet, { LinhaDosPontos, ResumoSemConfirmar } from './EscolhaPontoSheet';
 
 type Props = {
   viagem: {
@@ -21,6 +21,8 @@ type Props = {
     ponto_destino_id?: string;
     precisa_escolher_ponto?: boolean;
     status_viagem?: string;
+    alunos_confirmados_count?: number;
+    total_alunos?: number;
   };
   confirmadaInicial: boolean;
   onMudou: (confirmada: boolean) => void;
@@ -37,6 +39,12 @@ const PresencaAcoes = ({ viagem, confirmadaInicial, onMudou }: Props) => {
   if (!confirmada) {
     return (
       <>
+        <ResumoSemConfirmar
+          embarque={nomesPontos.embarque}
+          desembarque={nomesPontos.desembarque}
+          confirmados={viagem.alunos_confirmados_count ?? 0}
+          total={viagem.total_alunos ?? 0}
+        />
         <Tappable
           style={[styles.confirmar, salvando && styles.desabilitado]}
           onPress={confirmar}

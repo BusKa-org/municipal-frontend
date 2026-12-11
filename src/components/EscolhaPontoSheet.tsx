@@ -377,6 +377,51 @@ export const LinhaDosPontos = ({
   );
 };
 
+/**
+ * Bloco do card antes de confirmar: onde o aluno embarca e desce (ou "A escolher") e quantos
+ * colegas já confirmaram. Dá ao card de uma viagem ainda não confirmada o mesmo corpo do card
+ * confirmado, e ao carrossel da home cartões do mesmo tamanho sem vazio no meio.
+ */
+export const ResumoSemConfirmar = ({
+  embarque,
+  desembarque,
+  confirmados,
+  total,
+}: {
+  embarque: string;
+  desembarque: string;
+  confirmados: number;
+  total: number;
+}) => {
+  const fracao = total > 0 ? Math.min(confirmados / total, 1) : 0;
+  return (
+    <View style={styles.cartao}>
+      <View style={styles.cartaoLinha}>
+        <Selo tipo="emb" />
+        <Text style={[styles.cartaoNome, embarque ? styles.resumoNome : styles.resumoAEscolher]}>
+          {embarque || 'A escolher'}
+        </Text>
+      </View>
+      <View style={styles.cartaoLinha}>
+        <Selo tipo="des" />
+        <Text style={[styles.cartaoNome, desembarque ? styles.resumoNome : styles.resumoAEscolher]}>
+          {desembarque || 'A escolher'}
+        </Text>
+      </View>
+      {total > 0 ? (
+        <View style={styles.ocupacao} accessible accessibilityLabel={`${confirmados} de ${total} alunos já confirmaram`}>
+          <View style={styles.ocupacaoTrilho}>
+            <View style={[styles.ocupacaoPreenchida, { width: `${Math.round(fracao * 100)}%` }]} />
+          </View>
+          <Text style={styles.ocupacaoTexto}>
+            {confirmados} de {total} já confirmaram
+          </Text>
+        </View>
+      ) : null}
+    </View>
+  );
+};
+
 const styles = StyleSheet.create({
   tela: { flex: 1, backgroundColor: colors.background.paper },
   cabecalho: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: spacing.lg, paddingVertical: spacing.sm },
@@ -463,6 +508,12 @@ const styles = StyleSheet.create({
   cartao: { marginTop: spacing.md, gap: spacing.sm },
   cartaoLinha: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   cartaoNome: { ...textStyles.body, flex: 1, fontWeight: '700' as const },
+  resumoNome: { color: '#FFFFFF' },
+  resumoAEscolher: { color: 'rgba(255,255,255,0.7)', fontWeight: '500' as const },
+  ocupacao: { gap: spacing.xs, marginTop: spacing.xs },
+  ocupacaoTrilho: { height: 8, borderRadius: 4, backgroundColor: 'rgba(255,255,255,0.25)', overflow: 'hidden' as const },
+  ocupacaoPreenchida: { height: 8, borderRadius: 4, backgroundColor: '#FFFFFF' },
+  ocupacaoTexto: { ...textStyles.caption, color: '#DBEAFE' },
   alterar: { minHeight: 48, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderRadius: borderRadius.lg, marginTop: spacing.xs },
   alterarTexto: { ...textStyles.button, fontWeight: '700' as const },
 });
