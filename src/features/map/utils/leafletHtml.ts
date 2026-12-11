@@ -96,6 +96,9 @@ export function buildLeafletHtml(): string {
           routeLine: null,
           stopMarkers: [],
           enquadrou: false,
+          margemTopo: 0,
+          margemBase: 0,
+          ultimosMarcadores: [],
   
           init() {
             if (this.mapInstance) return;
@@ -212,16 +215,28 @@ export function buildLeafletHtml(): string {
             // Enquadra as paradas desenhadas na primeira vez e quando a quantidade muda
             // (ver todas, escolha de pontos). Sem isso o mapa abre no zoom 13, que mostra
             // 7 km, e uma rota de 600 m vira um borrão.
+            this.ultimosMarcadores = marcadores;
             if (this.enquadrou !== marcadores.length && marcadores.length > 1) {
-              // O enquadramento é do app, não um gesto do aluno: não pode parar de seguir o ônibus.
-              this.programatico = true;
-              this.mapInstance.fitBounds(
-                marcadores.map(function (m) { return [m.latitude, m.longitude]; }),
-                { padding: [40, 40], animate: false }
-              );
-              this.programatico = false;
+              this.enquadrar();
               this.enquadrou = marcadores.length;
             }
+          },
+
+          // Enquadra as paradas na faixa visível, entre o cabeçalho e o painel que cobrem o mapa.
+          enquadrar() {
+            var lista = this.ultimosMarcadores;
+            if (!this.mapInstance || lista.length < 2) return;
+            // O enquadramento é do app, não um gesto do aluno: não pode parar de seguir o ônibus.
+            this.programatico = true;
+            this.mapInstance.fitBounds(
+              lista.map(function (m) { return [m.latitude, m.longitude]; }),
+              {
+                paddingTopLeft: [40, 40 + this.margemTopo],
+                paddingBottomRight: [40, 40 + this.margemBase],
+                animate: false,
+              }
+            );
+            this.programatico = false;
           },
 
           setMargins(topo, base) {
@@ -234,6 +249,11 @@ export function buildLeafletHtml(): string {
             };
             ajustar('.leaflet-top', 'marginTop', topo + 8);
             ajustar('.leaflet-bottom', 'marginBottom', base + 4);
+            // Faixas novas: reenquadra as paradas para nenhuma ficar embaixo delas.
+            var mudou = this.margemTopo !== topo || this.margemBase !== base;
+            this.margemTopo = topo;
+            this.margemBase = base;
+            if (mudou && this.enquadrou) this.enquadrar();
           },
 
           setRoute(coords) {
