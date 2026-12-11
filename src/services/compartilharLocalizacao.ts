@@ -12,7 +12,9 @@ import {
   INTERVALO_ENVIO_MS,
   PRAZO_RESPOSTA_MS,
   SILENCIO_APOS_RECUSA_MS,
+  contarLeiturasLonge,
   corpoDoRelato,
+  devePararPorEstarLonge,
   devePerguntarSeChegou,
   deveParar,
   estaPertoDoDestino,
@@ -34,9 +36,11 @@ type Sessao = {
   perguntando: boolean;
   prazoDaResposta: ReturnType<typeof setTimeout> | null;
   silenciadoAte: number;
+  // Respostas seguidas do servidor dizendo que a leitura está longe da rota.
+  longeDaRota: number;
 };
 export type EstadoSessao = { viagemId: string | null; perguntando: boolean };
-export type MotivoParada = 'manual' | 'chegada' | 'erro';
+export type MotivoParada = 'manual' | 'chegada' | 'erro' | 'longe';
 export type ResultadoInicio = 'ok' | 'sem-permissao' | 'sem-gps';
 
 let Geolocation: typeof navigator.geolocation | null = null;
@@ -122,7 +126,14 @@ async function enviarAgora(): Promise<void> {
   if (!sessao) return;
   const viagemId = sessao.viagemId;
   try {
-    await api.post(`/viagens/${viagemId}/colaborativa/relato`, corpoDoRelato(ultimaLeitura as Leitura));
+    const resposta = await api.post(
+      `/viagens/${viagemId}/colaborativa/relato`,
+      corpoDoRelato(ultimaLeitura as Leitura),
+    );
+    if (sessao && sessao.viagemId === viagemId) {
+      sessao.longeDaRota = contarLeiturasLonge(sessao.longeDaRota, resposta.data);
+      if (devePararPorEstarLonge(sessao.longeDaRota)) await pararCompartilhamento(true, 'longe');
+    }
   } catch (erro) {
     const codigo = (erro as { statusCode?: number | null })?.statusCode;
     // Viagem encerrada, janela de horário fechada ou presença cancelada: não adianta insistir.
@@ -173,6 +184,7 @@ export async function iniciarCompartilhamento(
     perguntando: false,
     prazoDaResposta: null,
     silenciadoAte: 0,
+    longeDaRota: 0,
   };
   avisarOuvintes();
   return 'ok';

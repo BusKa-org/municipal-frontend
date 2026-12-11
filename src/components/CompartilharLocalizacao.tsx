@@ -75,6 +75,9 @@ const CompartilharLocalizacao: React.FC<Props> = ({ viagemId, compacto = false, 
         if (compartilhavaAntes.current && !agora && motivoDaParada() === 'chegada') {
           toast.info('Chegamos ao seu destino. Paramos de compartilhar a sua localização.');
         }
+        if (compartilhavaAntes.current && !agora && motivoDaParada() === 'longe') {
+          toast.warning('Paramos de compartilhar: a sua localização está longe da rota do ônibus.');
+        }
         compartilhavaAntes.current = agora;
       }),
     [viagemId, toast],

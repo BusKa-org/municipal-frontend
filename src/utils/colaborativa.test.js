@@ -92,3 +92,23 @@ describe('acaoDoAviso', () => {
     expect(acaoDoAviso(undefined)).toBeNull();
   });
 });
+
+
+describe('quem está longe da rota', () => {
+  const { contarLeiturasLonge, devePararPorEstarLonge, LEITURAS_LONGE_PARA_PARAR } = require('./colaborativa');
+  const longe = { aceito: false, motivo: 'longe_da_rota' };
+
+  test('conta só as respostas longe_da_rota e zera com qualquer outra', () => {
+    expect(contarLeiturasLonge(0, longe)).toBe(1);
+    expect(contarLeiturasLonge(1, longe)).toBe(2);
+    expect(contarLeiturasLonge(2, { aceito: true })).toBe(0);
+    expect(contarLeiturasLonge(2, { aceito: false, motivo: 'precisao' })).toBe(0);
+    expect(contarLeiturasLonge(2, undefined)).toBe(0);
+  });
+
+  test('para na terceira resposta seguida, não antes', () => {
+    expect(LEITURAS_LONGE_PARA_PARAR).toBe(3);
+    expect(devePararPorEstarLonge(2)).toBe(false);
+    expect(devePararPorEstarLonge(3)).toBe(true);
+  });
+});

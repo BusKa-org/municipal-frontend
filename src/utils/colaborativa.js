@@ -77,3 +77,17 @@ export const acaoDoAviso = dados => {
   if (dados.tipo === 'pedido_localizacao') return { viagemId: dados.viagem_id, pedir: false };
   return null;
 };
+
+// O servidor ignora a leitura de quem está longe do trajeto da viagem e responde aceito: false com
+// motivo longe_da_rota. Três respostas seguidas (uns 30 segundos) viram uma parada, para quem está em
+// casa não ficar gastando bateria com um envio que ninguém usa.
+export const LEITURAS_LONGE_PARA_PARAR = 3;
+
+export function contarLeiturasLonge(contador, resposta) {
+  if (resposta && resposta.aceito === false && resposta.motivo === 'longe_da_rota') return contador + 1;
+  return 0;
+}
+
+export function devePararPorEstarLonge(contador) {
+  return contador >= LEITURAS_LONGE_PARA_PARAR;
+}
