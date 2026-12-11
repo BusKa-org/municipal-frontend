@@ -32,11 +32,13 @@ type Props = {
   viagemId?: string;
   /** Só o botão, sem texto nem "Pedir aos colegas". */
   compacto?: boolean;
+  /** Na variante compacta, botão azul para fundo claro (o padrão é branco, para cartão azul). */
+  sobreFundoClaro?: boolean;
   /** Chamado depois que o compartilhamento começou (a home leva o aluno ao mapa). */
   aoComecar?: () => void;
 };
 
-const CompartilharLocalizacao: React.FC<Props> = ({ viagemId, compacto = false, aoComecar }) => {
+const CompartilharLocalizacao: React.FC<Props> = ({ viagemId, compacto = false, sobreFundoClaro = false, aoComecar }) => {
   const ligado = useRecurso(LOCALIZACAO_COLABORATIVA);
   const toast = useToast();
   const emFoco = useIsFocused();
@@ -180,12 +182,16 @@ const CompartilharLocalizacao: React.FC<Props> = ({ viagemId, compacto = false, 
           </TouchableOpacity>
         ) : (
           <TouchableOpacity
-            style={styles.botaoCompacto}
+            style={[styles.botaoCompacto, sobreFundoClaro && styles.botaoCompactoAzul]}
             onPress={() => setDialogo(true)}
             disabled={ocupado}
             accessibilityRole="button"
             accessibilityLabel="Estou no ônibus, compartilhar a localização">
-            {ocupado ? <ActivityIndicator color={colors.primary.main} /> : <Text style={styles.textoCompacto}>Estou no ônibus, compartilhar</Text>}
+            {ocupado ? (
+              <ActivityIndicator color={sobreFundoClaro ? '#FFFFFF' : colors.primary.main} />
+            ) : (
+              <Text style={[styles.textoCompacto, sobreFundoClaro && styles.textoBotao]}>Estou no ônibus, compartilhar</Text>
+            )}
           </TouchableOpacity>
         )}
         {dialogos}
@@ -278,6 +284,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: spacing.md,
   },
+  botaoCompactoAzul: { backgroundColor: colors.primary.main },
   botaoCompartilhando: { backgroundColor: colors.success.main },
   textoCompacto: { color: colors.primary.main, fontSize: 16, fontWeight: '700' },
   textoBotao: { color: '#FFFFFF', fontSize: 16, fontWeight: '700' },

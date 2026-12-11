@@ -64,12 +64,26 @@ try {
 
 type Linha = 'emb' | 'des';
 
-/** Selo colorido ao lado do nome: verde para Embarque, vermelho para Desembarque. */
-const Selo = ({ tipo }: { tipo: Linha }) => (
-  <View style={[styles.selo, tipo === 'des' ? styles.seloDesembarque : styles.seloEmbarque]}>
-    <Text style={styles.seloTexto}>{tipo === 'des' ? 'Desembarque' : 'Embarque'}</Text>
-  </View>
-);
+/**
+ * Selo colorido ao lado do nome: verde para Embarque, vermelho para Desembarque. Com `compacto` vira
+ * o círculo E ou D, igual aos pinos do mapa, e deixa a largura toda para o nome (home do aluno).
+ */
+const Selo = ({ tipo, compacto = false }: { tipo: Linha; compacto?: boolean }) => {
+  const nome = tipo === 'des' ? 'Desembarque' : 'Embarque';
+  const cor = tipo === 'des' ? styles.seloDesembarque : styles.seloEmbarque;
+  if (compacto) {
+    return (
+      <View style={[styles.seloCompacto, cor]} accessible accessibilityLabel={nome}>
+        <Text style={styles.seloCompactoTexto}>{tipo === 'des' ? 'D' : 'E'}</Text>
+      </View>
+    );
+  }
+  return (
+    <View style={[styles.selo, cor]}>
+      <Text style={styles.seloTexto}>{nome}</Text>
+    </View>
+  );
+};
 
 const LinhaDoPonto = ({
   titulo,
@@ -355,14 +369,18 @@ export const LinhaDosPontos = ({
     <View style={styles.cartao}>
       {embarque ? (
         <View style={styles.cartaoLinha}>
-          <Selo tipo="emb" />
-          <Text style={[styles.cartaoNome, { color: cor }]}>{embarque}</Text>
+          <Selo tipo="emb" compacto={claro} />
+          <Text style={[styles.cartaoNome, { color: cor }]} numberOfLines={claro ? 1 : undefined}>
+            {embarque}
+          </Text>
         </View>
       ) : null}
       {desembarque ? (
         <View style={styles.cartaoLinha}>
-          <Selo tipo="des" />
-          <Text style={[styles.cartaoNome, { color: cor }]}>{desembarque}</Text>
+          <Selo tipo="des" compacto={claro} />
+          <Text style={[styles.cartaoNome, { color: cor }]} numberOfLines={claro ? 1 : undefined}>
+            {desembarque}
+          </Text>
         </View>
       ) : null}
       <Tappable
@@ -397,14 +415,14 @@ export const ResumoSemConfirmar = ({
   return (
     <View style={styles.cartao}>
       <View style={styles.cartaoLinha}>
-        <Selo tipo="emb" />
-        <Text style={[styles.cartaoNome, embarque ? styles.resumoNome : styles.resumoAEscolher]}>
+        <Selo tipo="emb" compacto />
+        <Text style={[styles.cartaoNome, embarque ? styles.resumoNome : styles.resumoAEscolher]} numberOfLines={1}>
           {embarque || 'A escolher'}
         </Text>
       </View>
       <View style={styles.cartaoLinha}>
-        <Selo tipo="des" />
-        <Text style={[styles.cartaoNome, desembarque ? styles.resumoNome : styles.resumoAEscolher]}>
+        <Selo tipo="des" compacto />
+        <Text style={[styles.cartaoNome, desembarque ? styles.resumoNome : styles.resumoAEscolher]} numberOfLines={1}>
           {desembarque || 'A escolher'}
         </Text>
       </View>
@@ -480,6 +498,8 @@ const styles = StyleSheet.create({
   // Fundos escuros o bastante para o texto branco passar no contraste (mínimo 4,5:1).
   // Mesma largura nos dois selos: os nomes começam alinhados.
   selo: { minWidth: 104, alignItems: 'center', paddingHorizontal: spacing.sm, paddingVertical: 3, borderRadius: borderRadius.md },
+  seloCompacto: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  seloCompactoTexto: { ...textStyles.caption, color: '#FFFFFF', fontWeight: '800' as const },
   seloEmbarque: { backgroundColor: '#15803D' },
   seloDesembarque: { backgroundColor: '#B91C1C' },
   seloTexto: { ...textStyles.caption, color: '#FFFFFF', fontWeight: '700' as const },

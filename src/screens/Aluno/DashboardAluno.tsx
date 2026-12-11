@@ -275,11 +275,6 @@ const DashboardAluno: React.FC<Props> = ({ navigation }) => {
             }
           />
         ) : null}
-        {/* Demo: quem já está no ônibus compartilha daqui e cai direto no mapa. Só no primeiro cartão
-            para não consultar o servidor por cartão. Some sozinho com a chave desligada. */}
-        {viagem.id === proximaViagem?.id && viagem.status_confirmacao && tomDaViagem(viagem) === 'hoje' ? (
-          <CompartilharLocalizacao viagemId={viagem.id} compacto aoComecar={() => abrirMapa(viagem)} />
-        ) : null}
       </TripHeroCard>
     );
   };
@@ -450,6 +445,20 @@ const DashboardAluno: React.FC<Props> = ({ navigation }) => {
         {/* Próximas viagens: deslizar para o lado mostra as seguintes (até 3) */}
         {proximasViagens.length > 0 && <CarrosselViagens itens={proximasViagens} renderItem={cartaoDaViagem} />}
 
+        {/* Demo: quem já está no ônibus compartilha daqui e cai direto no mapa. Fica fora dos cartões
+            para eles terem todos a mesma altura, e só vale para a viagem de hoje (a primeira). Some
+            sozinho com a chave desligada. */}
+        {proximaViagem && proximaViagem.status_confirmacao && tomDaViagem(proximaViagem) === 'hoje' ? (
+          <View style={styles.compartilharDaHome}>
+            <CompartilharLocalizacao
+              viagemId={proximaViagem.id}
+              compacto
+              sobreFundoClaro
+              aoComecar={() => abrirMapa(proximaViagem)}
+            />
+          </View>
+        ) : null}
+
         {/* Enrolled Routes */}
         <View style={styles.rotasSection}>
           <View style={styles.sectionHeader}>
@@ -519,6 +528,7 @@ const DashboardAluno: React.FC<Props> = ({ navigation }) => {
 };
 
 const styles = StyleSheet.create({
+  compartilharDaHome: { marginHorizontal: spacing.base, marginBottom: spacing.sm },
   container: {
     flex: 1,
     backgroundColor: colors.background.default,
