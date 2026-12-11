@@ -149,6 +149,7 @@ const LocalizacaoOnibus: React.FC<Props> = ({ navigation, route }) => {
   const embarqueId = presenca.folhaProps.inicial.embarqueId ?? null;
   const destinoId = presenca.folhaProps.inicial.desembarqueId ?? null;
   const [mostrarTodas, setMostrarTodas] = useState(false);
+  const temParadasDoAluno = temDestaque(pontosRota as never, embarqueId, destinoId);
   // O mapa segue o ônibus até o aluno arrastar ou dar zoom; aí aparece o botão para voltar a seguir.
   const [seguindo, setSeguindo] = useState(true);
 
@@ -304,7 +305,8 @@ const LocalizacaoOnibus: React.FC<Props> = ({ navigation, route }) => {
             }
             posicaoAluno={aBordo ? null : posicaoAluno}
             rotaCoordenadas={rotaPlanejada}
-            margemSuperior={alturaCabecalho}
+            // A pílula Ver todas as paradas ocupa uma faixa embaixo do cabeçalho: o enquadramento a evita.
+            margemSuperior={alturaCabecalho + (temParadasDoAluno ? 52 : 0)}
             margemInferior={alturaPainel}
             centralizarTick={centralizarTick}
             onSeguirChange={setSeguindo}
@@ -327,7 +329,7 @@ const LocalizacaoOnibus: React.FC<Props> = ({ navigation, route }) => {
       </TouchableOpacity>
 
       {/* Só aparece com paradas do aluno em destaque: alterna entre as dele e todas */}
-      {temDestaque(pontosRota as never, embarqueId, destinoId) && (
+      {temParadasDoAluno && (
         <TouchableOpacity
           style={[styles.pilulaMapa, { top: alturaCabecalho + 52 }]}
           onPress={() => setMostrarTodas((v) => !v)}
