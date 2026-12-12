@@ -18,6 +18,7 @@ import { motoristaService } from '../../services/motoristaService';
 import { alunoService } from '../../services';
 import { LocationMap, useRotaPlanejada, paradasRestantesPorProximidade } from '../../features/map/index';
 import { temDestaque } from '../../features/map/utils/marcadoresParadas';
+import { guardarParadas, guardarPosicaoDoOnibus, lerParadas, lerPosicaoRecente } from '../../utils/mapaDaViagem';
 import DialogoConfirmacao from '../../components/DialogoConfirmacao';
 import { usePresencaViagem } from '../../hooks/usePresencaViagem';
 import { useABordo } from '../../hooks/useABordo';
@@ -91,13 +92,18 @@ let painelRecolhidoNaSessao = false;
 
 const LocalizacaoOnibus: React.FC<Props> = ({ navigation, route }) => {
   const { rota, viagem } = route?.params || {};
+  // O mini mapa da Home acabou de buscar as paradas e a posição do ônibus: a tela abre com eles,
+  // sem spinner, e o dado novo chega por trás. A posição só vale se for recente.
+  const posicaoInicial = useRef(lerPosicaoRecente((viagem?.id ?? viagem?.viagem_id) as string | undefined)).current;
   const [alturaCabecalho, setAlturaCabecalho] = useState(0);
   const [alturaPainel, setAlturaPainel] = useState(0);
 
-  const [posicaoMotorista, setPosicaoMotorista] = useState<LatLng | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [posicaoMotorista, setPosicaoMotorista] = useState<LatLng | null>(posicaoInicial);
+  const [loading, setLoading] = useState(posicaoInicial === null);
   const [distanciaMetros, setDistanciaMetros] = useState<number | null>(null);
-  const [pontosRota, setPontosRota] = useState<PontoFlatResponse[]>([]);
+  const [pontosRota, setPontosRota] = useState<PontoFlatResponse[]>(
+    () => (lerParadas(rota?.id as string | undefined, viagem?.tipo as string | undefined) as PontoFlatResponse[] | undefined) ?? [],
+  );
   const [proximoPonto, setProximoPonto] = useState<PontoFlatResponse | null>(null);
   // Paradas em que o motorista já chegou, vindas do backend junto com a posição do ônibus.
   const [visitados, setVisitados] = useState<string[]>([]);
@@ -136,8 +142,11 @@ const LocalizacaoOnibus: React.FC<Props> = ({ navigation, route }) => {
     alunoService
       .listarPontosRota(rotaId, viagem?.tipo as string | undefined)
       .then(unwrapItems)
-      .then((pontos) => setPontosRota(pontos as PontoFlatResponse[]))
-      .catch(() => setPontosRota([]));
+      .then((pontos) => {
+        setPontosRota(pontos as PontoFlatResponse[]);
+        guardarParadas(rotaId, viagem?.tipo as string | undefined, pontos);
+      })
+      .catch(() => setPontosRota((atual) => atual));
   }, [rotaId, viagem?.tipo]);
 
   const statusViagem = viagem?.status_viagem as string | undefined;
@@ -226,9 +235,15 @@ const LocalizacaoOnibus: React.FC<Props> = ({ navigation, route }) => {
   const buscarLocalizacao = useCallback(async () => {
     if (!viagemId) return;
     try {
-      const dados = await motoristaService.obterLocalizacao(viagemId);
+      const dados = await motoristaService.obterLocalizacao(viagemId, { semErro: true });
       const loc = dados as unknown as Record<string, number>;
+      // Viagem que ainda não começou, ou que ainda não tem GPS, responde 200 sem posição.
+      if (typeof loc.latitude !== 'number' || typeof loc.longitude !== 'number') {
+        setEstadoOnibus('semSinal');
+        return;
+      }
       const nova = { latitude: loc.latitude, longitude: loc.longitude };
+      guardarPosicaoDoOnibus(viagemId, nova);
       const enviadoEm = (dados as unknown as Record<string, string>).atualizado_em;
       const atrasoS = enviadoEm ? (Date.now() - new Date(enviadoEm).getTime()) / 1000 : 0;
       const anterior = posicaoAnterior.current;

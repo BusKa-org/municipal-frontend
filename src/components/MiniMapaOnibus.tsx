@@ -6,6 +6,7 @@
 import React, { useEffect, useState } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useIsFocused } from '@react-navigation/native';
+import { guardarParadas, guardarPosicaoDoOnibus, lerParadas, lerPosicaoRecente } from '../utils/mapaDaViagem';
 import DialogoConfirmacao from './DialogoConfirmacao';
 import { useABordo } from '../hooks/useABordo';
 import { colors, spacing, textStyles } from '../theme';
@@ -45,8 +46,11 @@ const MiniMapaOnibus = ({
   altura = 220,
   onPress,
 }: Props) => {
-  const [pontos, setPontos] = useState<PontoFlatResponse[]>([]);
-  const [posicao, setPosicao] = useState<LatLng | null>(null);
+  // Abre com o que a tela grande do mapa acabou de buscar, se for recente, e atualiza por trás.
+  const [pontos, setPontos] = useState<PontoFlatResponse[]>(
+    () => (lerParadas(rotaId, sentido) as PontoFlatResponse[] | undefined) ?? [],
+  );
+  const [posicao, setPosicao] = useState<LatLng | null>(() => lerPosicaoRecente(viagemId));
   const emFoco = useIsFocused();
   const { aBordo, posicaoAluno, dialogoProps } = useABordo({
     viagemId,
@@ -70,7 +74,9 @@ const MiniMapaOnibus = ({
       .listarPontosRota(rotaId, sentido)
       .then(unwrapItems)
       .then((lista) => {
-        if (ativo) setPontos(lista as PontoFlatResponse[]);
+        if (!ativo) return;
+        setPontos(lista as PontoFlatResponse[]);
+        guardarParadas(rotaId, sentido, lista);
       })
       .catch(() => {});
     return () => {
@@ -80,13 +86,18 @@ const MiniMapaOnibus = ({
 
   useEffect(() => {
     // Só aluno confirmado vê o ônibus: sem confirmar, o servidor responde 403 e a espera enganaria.
-    if (!viagemId || aBordo || !confirmada) return;
+    // Fora de foco (a tela grande do mapa aberta por cima) a consulta para: ela já pede a mesma coisa.
+    if (!viagemId || aBordo || !confirmada || !emFoco) return;
     let ativo = true;
     const buscar = async () => {
       try {
-        const dados = (await motoristaService.obterLocalizacao(viagemId)) as unknown as Record<string, number>;
+        const dados = (await motoristaService.obterLocalizacao(viagemId, { semErro: true })) as unknown as Record<string, number>;
         const valida = typeof dados.latitude === 'number' && typeof dados.longitude === 'number';
-        if (ativo && valida) setPosicao({ latitude: dados.latitude, longitude: dados.longitude });
+        if (ativo && valida) {
+          const nova = { latitude: dados.latitude, longitude: dados.longitude };
+          setPosicao(nova);
+          guardarPosicaoDoOnibus(viagemId, nova);
+        }
       } catch {
         // Sem posição nova, o mapa fica com a última leitura (ou com o aviso de espera).
       }
@@ -97,7 +108,7 @@ const MiniMapaOnibus = ({
       ativo = false;
       clearInterval(intervalo);
     };
-  }, [viagemId, aBordo, confirmada]);
+  }, [viagemId, aBordo, confirmada, emFoco]);
 
   if (!posicaoMapa) {
     const textoEspera = confirmada ? 'Aguardando sinal do ônibus' : 'Confirme sua presença para ver o ônibus';

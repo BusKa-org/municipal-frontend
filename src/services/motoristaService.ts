@@ -294,12 +294,14 @@ export const motoristaService = {
    * @param {string} viagemId - Trip UUID
    * @returns {Promise<{latitude: number, longitude: number, atualizado_em: string}>} Current position
    */
-  async obterLocalizacao(viagemId: string): Promise<LocalizacaoResponse> {
+  async obterLocalizacao(viagemId: string, opcoes: { semErro?: boolean } = {}): Promise<LocalizacaoResponse> {
     if (!viagemId) {
       throw new Error('viagemId é obrigatório');
     }
     
-    const response = await api.get<LocalizacaoResponse>(`/viagens/${viagemId}/localizacao`);
+    // semErro: viagem que ainda não começou responde 200 sem posição, em vez de 400 (precisa do backend novo).
+    const params = opcoes.semErro ? { sem_erro: 1 } : undefined;
+    const response = await api.get<LocalizacaoResponse>(`/viagens/${viagemId}/localizacao`, { params });
     return response.data;
   },
 
