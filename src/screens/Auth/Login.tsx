@@ -230,7 +230,10 @@ const Login: React.FC<LoginProps> = ({ navigation, route }) => {
                       color="#DC2626"
                       style={undefined}
                     />
-                    <Text style={styles.errorText}>{erro}</Text>
+                    <Text style={styles.errorText}>
+                      {erro}
+                      {/incorret|credenciais/i.test(erro) ? ' Ainda não criou a sua conta? Use o botão Recebi um convite, abaixo.' : ''}
+                    </Text>
                   </View>
                 ) : null}
 
@@ -280,16 +283,15 @@ const Login: React.FC<LoginProps> = ({ navigation, route }) => {
               </View>
 
               <View style={styles.footerCard}>
-                <Text style={styles.footerText}>
-                  Recebeu um convite por e-mail?{' '}
-                  <Text
-                    style={styles.footerLink}
-                    onPress={() => navigation.navigate('ConvitePin')}
-                    accessibilityRole="link"
-                  >
-                    Recebi um convite
-                  </Text>
-                </Text>
+                <TouchableOpacity
+                  style={styles.conviteBotao}
+                  onPress={() => navigation.navigate('ConvitePin')}
+                  accessibilityRole="button"
+                  accessibilityLabel="Recebi um convite"
+                >
+                  <Icon name={IconNames.email} size="sm" color={colors.primary.main} style={undefined} />
+                  <Text style={styles.conviteTexto}>Recebi um convite</Text>
+                </TouchableOpacity>
                 <Text style={styles.footerText}>
                   Ainda não tem uma conta?{' '}
                   <Text
@@ -449,6 +451,8 @@ const styles = StyleSheet.create({
     color: '#0F172A',
     fontSize: 16,
   },
+  conviteBotao: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 48, borderRadius: 12, borderWidth: 1.5, borderColor: '#156EF2', alignSelf: 'stretch', marginBottom: 10 },
+  conviteTexto: { color: '#156EF2', fontSize: 15, fontWeight: '700' },
   errorBox: {
     marginTop: 14,
     flexDirection: 'row',

@@ -22,6 +22,8 @@ import { guardarParadas, guardarPosicaoDoOnibus, lerParadas, lerPosicaoRecente, 
 import { escutarCompartilhamento, viagemCompartilhando } from '../../services/compartilharLocalizacao';
 import { travarZoomDaPagina } from '../../utils/travarZoomDaPagina';
 import DialogoConfirmacao from '../../components/DialogoConfirmacao';
+import EscolhaPontoSheet from '../../components/EscolhaPontoSheet';
+import { aceitaPresenca } from '../../utils/presenca';
 import { usePresencaViagem } from '../../hooks/usePresencaViagem';
 import { useABordo } from '../../hooks/useABordo';
 import { distanciaMetros as haversineMetros, posicaoMudou } from '../../utils/coordenadas';
@@ -249,7 +251,11 @@ const LocalizacaoOnibus: React.FC<Props> = ({ navigation, route }) => {
   }, [posicaoOnibusMapa, pontosRota, visitados]);
 
   const buscarLocalizacao = useCallback(async () => {
-    if (!viagemId) return;
+    // Sem presença confirmada o servidor recusa: não pergunta, e o painel pede a confirmação.
+    if (!viagemId || !confirmada) {
+      setLoading(false);
+      return;
+    }
     try {
       const dados = await motoristaService.obterLocalizacao(viagemId, { semErro: true });
       const loc = dados as unknown as Record<string, number>;
@@ -278,7 +284,7 @@ const LocalizacaoOnibus: React.FC<Props> = ({ navigation, route }) => {
     } finally {
       setLoading(false);
     }
-  }, [viagemId]);
+  }, [viagemId, confirmada]);
 
   // A bordo a posição vem do GPS local e o polling do motorista para (economiza requisições). Uma
   // consulta ainda sai, pelas paradas fora do trajeto.
@@ -454,7 +460,22 @@ const LocalizacaoOnibus: React.FC<Props> = ({ navigation, route }) => {
           ) : null}
         </View>
 
-        {!recolhido && (
+        {!confirmada && aceitaPresenca(statusViagem ?? 'AGENDADA') ? (
+          <View style={styles.semPresenca}>
+            <Text style={styles.semPresencaTexto}>Confirme sua presença para ver o ônibus</Text>
+            <TouchableOpacity
+              style={styles.semPresencaBotao}
+              onPress={presenca.confirmar}
+              disabled={presenca.salvando}
+              accessibilityRole="button"
+              accessibilityLabel="Confirmar presença nesta viagem">
+              <Icon name={IconNames.checkCircle} size="md" color="#FFFFFF" />
+              <Text style={styles.semPresencaBotaoTexto}>Confirmar presença</Text>
+            </TouchableOpacity>
+          </View>
+        ) : null}
+
+        {!recolhido && confirmada && (
           <>
         <CompartilharLocalizacao viagemId={viagemId} />
         {/* Próxima parada, cabeçalho do painel */}
@@ -533,11 +554,16 @@ const LocalizacaoOnibus: React.FC<Props> = ({ navigation, route }) => {
         )}
       </View>
       <DialogoConfirmacao {...dialogoProps} />
+      <EscolhaPontoSheet {...presenca.folhaProps} />
     </TelaSegura>
   );
 };
 
 const styles = StyleSheet.create({
+  semPresenca: { paddingVertical: spacing.sm, gap: spacing.md },
+  semPresencaTexto: { ...textStyles.body, color: colors.text.primary, fontWeight: '700', textAlign: 'center' },
+  semPresencaBotao: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.sm, minHeight: 52, borderRadius: borderRadius.md, backgroundColor: colors.primary.main },
+  semPresencaBotaoTexto: { color: '#FFFFFF', fontSize: 16, fontWeight: '700' },
   // flex para o celular, height para o navegador: no web o container pai é
   // display:block e o flex fica inerte, deixando a tela sem altura.
   container: { flex: 1, height: '100%', backgroundColor: colors.background.default },
