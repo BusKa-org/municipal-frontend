@@ -27,6 +27,8 @@ import { isoLocal } from '../../utils/saudacao';
 import { ehDeHoje, horaCurta, ordenarPorHorario, situacaoViagem } from '../../utils/viagemPainel';
 import SairDaConta from '../../components/SairDaConta';
 import Tappable from '../../components/Tappable';
+import { useRecurso } from '../../hooks/useRecurso';
+import { PAINEL_DEMO } from '../../utils/recursosStore';
 
 const TONS = {
   verde: { fundo: colors.success.light, texto: colors.success.dark },
@@ -40,6 +42,7 @@ const blocoInicial = { carregando: true, erro: false, dados: null };
 
 const DashboardGestor = ({ navigation }) => {
   const toast = useToast();
+  const temPainel = useRecurso(PAINEL_DEMO);
   const [cadastros, setCadastros] = useState(blocoInicial);
   const [ocorrencias, setOcorrencias] = useState(blocoInicial);
   const [hoje, setHoje] = useState(blocoInicial);
@@ -111,6 +114,10 @@ const DashboardGestor = ({ navigation }) => {
     { icone: IconNames.bus, nome: 'Frota', cor: colors.solid.green, ir: () => irParaAba('FrotaTab') },
     { icone: IconNames.chart, nome: 'Resumo da semana', cor: colors.solid.amber, ir: () => abrir('PerfilTab', 'ResumoSemana') },
   ];
+
+  if (temPainel) {
+    itensMais.push({ icone: IconNames.visibility, nome: 'Painel da demo', cor: colors.solid.blue, ir: () => abrir('PerfilTab', 'PainelDemo') });
+  }
 
   const totalCadastros = cadastros.dados ? cadastros.dados.length : null;
   const totalOcorrencias = ocorrencias.dados ? ocorrencias.dados.length : null;

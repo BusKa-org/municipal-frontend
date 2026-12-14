@@ -11,6 +11,7 @@ import DetalheAlunoGestor from '../screens/Gestor/DetalheAlunoGestor';
 import OcorrenciasGestor from '../screens/Gestor/OcorrenciasGestor';
 import CadastrosPendentes from '../screens/Gestor/CadastrosPendentes';
 import ResumoSemana from '../screens/Gestor/ResumoSemana';
+import PainelDemo from '../screens/Gestor/PainelDemo';
 
 // Shared screens (reused from Motorista)
 import RotaMotorista from '../screens/Motorista/RotaMotorista';
@@ -135,6 +136,7 @@ function PerfilStack() {
       <Stack.Screen name="NotificacoesGestor" component={NotificacoesGestor} />
       <Stack.Screen name="OcorrenciasGestor" component={OcorrenciasGestor} />
       <Stack.Screen name="ResumoSemana" component={ResumoSemana} />
+      <Stack.Screen name="PainelDemo" component={PainelDemo} />
     </Stack.Navigator>
   );
 }
@@ -169,6 +171,7 @@ const GestorNavigator = () => {
           <Screen name="OcorrenciasGestor" component={OcorrenciasGestor} />
           <Screen name="CadastrosPendentes" component={CadastrosPendentes} />
           <Screen name="ResumoSemana" component={ResumoSemana} />
+          <Screen name="PainelDemo" component={PainelDemo} />
         </Navigator>
       </NavigationProvider>
     );
