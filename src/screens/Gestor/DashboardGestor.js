@@ -115,7 +115,7 @@ const DashboardGestor = ({ navigation }) => {
     { icone: IconNames.chart, nome: 'Resumo da semana', cor: colors.solid.amber, ir: () => abrir('PerfilTab', 'ResumoSemana') },
   ];
 
-  if (temPainel) {
+  if (temPainel && Platform.OS === 'web') {
     itensMais.push({ icone: IconNames.visibility, nome: 'Painel da demo', cor: colors.solid.blue, ir: () => abrir('PerfilTab', 'PainelDemo') });
   }
 

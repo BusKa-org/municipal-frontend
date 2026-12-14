@@ -136,7 +136,6 @@ function PerfilStack() {
       <Stack.Screen name="NotificacoesGestor" component={NotificacoesGestor} />
       <Stack.Screen name="OcorrenciasGestor" component={OcorrenciasGestor} />
       <Stack.Screen name="ResumoSemana" component={ResumoSemana} />
-      <Stack.Screen name="PainelDemo" component={PainelDemo} />
     </Stack.Navigator>
   );
 }
@@ -150,7 +149,8 @@ const GestorNavigator = () => {
     // Fallback: usar SimpleNavigator para web
     const { NavigationProvider, Navigator, Screen } = require('./SimpleNavigator');
     return (
-      <NavigationProvider initialRoute="DashboardGestor">
+      // /painel abre direto o painel da demo (o link que o gestor guarda nos favoritos).
+      <NavigationProvider initialRoute={isWeb && window.location.pathname === '/painel' ? 'PainelDemo' : 'DashboardGestor'}>
         <Navigator>
           <Screen name="DashboardGestor" component={DashboardGestor} />
           <Screen name="ViagensList" component={ViagensList} />
