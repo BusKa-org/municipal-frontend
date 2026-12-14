@@ -83,7 +83,7 @@ const DetalheViagem: React.FC<Props> = ({ navigation, route }) => {
     confirmar,
     cancelar,
     alterar,
-    linhaPontos,
+    nomesPontos,
     folhaProps,
   } = usePresencaViagem(viagem, viagem?.status_confirmacao ?? false);
   const [cancelarVisivel, setCancelarVisivel] = useState(false);
@@ -154,7 +154,20 @@ const DetalheViagem: React.FC<Props> = ({ navigation, route }) => {
   const situacaoConfig = getSituacaoConfig(statusViagem);
   const horario = formatarHora(viagem.horario_inicio);
 
+  // Quem tem embarque e destino escolhidos vê os seus, e não as pontas da rota.
+  const { embarqueId, desembarqueId } = folhaProps.inicial;
+  const nomeDoPonto = (id: string | null | undefined): string | null => {
+    for (const ponto of pontosRota) {
+      const p = ponto as Record<string, unknown>;
+      if (id && p.id === id) return (p.apelido as string) || (p.nome as string) || null;
+    }
+    return null;
+  };
+  const meuEmbarque = nomeDoPonto(embarqueId);
+  const meuDestino = nomeDoPonto(desembarqueId);
+
   const getOrigem = () => {
+    if (meuEmbarque) return meuEmbarque;
     if (pontosRota.length > 0)
       return (pontosRota[0] as Record<string, unknown>).apelido as string ||
         (pontosRota[0] as Record<string, unknown>).nome as string || 'Ponto inicial';
@@ -162,6 +175,7 @@ const DetalheViagem: React.FC<Props> = ({ navigation, route }) => {
   };
 
   const getDestino = () => {
+    if (meuDestino) return meuDestino;
     if (pontosRota.length > 1)
       return (pontosRota[pontosRota.length - 1] as Record<string, unknown>).apelido as string ||
         (pontosRota[pontosRota.length - 1] as Record<string, unknown>).nome as string || 'Ponto final';
@@ -214,7 +228,7 @@ const DetalheViagem: React.FC<Props> = ({ navigation, route }) => {
                   <Icon name={IconNames.location} size="md" color={colors.secondary.main} />
                 </View>
                 <View style={styles.pontoInfo}>
-                  <Text style={styles.pontoLabel}>Origem</Text>
+                  <Text style={styles.pontoLabel}>{meuEmbarque ? 'Seu embarque' : 'Origem'}</Text>
                   <Text style={styles.pontoNome}>{getOrigem()}</Text>
                 </View>
               </View>
@@ -224,7 +238,7 @@ const DetalheViagem: React.FC<Props> = ({ navigation, route }) => {
                   <Icon name="flag" size="md" color={colors.success.main} />
                 </View>
                 <View style={styles.pontoInfo}>
-                  <Text style={styles.pontoLabel}>Destino</Text>
+                  <Text style={styles.pontoLabel}>{meuDestino ? 'Seu destino' : 'Destino'}</Text>
                   <Text style={styles.pontoNome}>{getDestino()}</Text>
                 </View>
               </View>
@@ -263,7 +277,7 @@ const DetalheViagem: React.FC<Props> = ({ navigation, route }) => {
             </View>
 
             {aceitaPresenca(statusViagem) && presencaConfirmada && (
-              <LinhaDosPontos texto={linhaPontos} onAlterar={alterar} />
+              <LinhaDosPontos {...nomesPontos} onAlterar={alterar} />
             )}
 
             {aceitaPresenca(statusViagem) && presencaConfirmada && (
@@ -298,7 +312,12 @@ const DetalheViagem: React.FC<Props> = ({ navigation, route }) => {
             ) : pontosRota.length > 0 ? (
               pontosRota.map((ponto, index) => {
                 const p = ponto as Record<string, unknown>;
-                const tipo = p.tipo as string | undefined;
+                let tipo = p.tipo as string | undefined;
+                if (meuEmbarque || meuDestino) {
+                  tipo = undefined;
+                  if (p.id === embarqueId) tipo = 'origem';
+                  else if (p.id === desembarqueId) tipo = 'destino';
+                }
                 return (
                   <View key={p.id as string} style={styles.pontoItem}>
                     <View style={styles.pontoItemLeft}>
@@ -333,7 +352,9 @@ const DetalheViagem: React.FC<Props> = ({ navigation, route }) => {
                     <View style={styles.pontoItemRight}>
                       <Text style={styles.pontoItemNome}>{p.apelido as string}</Text>
                       <Text style={styles.pontoItemTipo}>
-                        {tipo === 'origem' ? 'Origem' : tipo === 'destino' ? 'Destino' : 'Parada'}
+                        {tipo === 'origem'
+                          ? meuEmbarque ? 'Seu embarque' : 'Origem'
+                          : tipo === 'destino' ? (meuDestino ? 'Seu destino' : 'Destino') : 'Parada'}
                       </Text>
                     </View>
                   </View>

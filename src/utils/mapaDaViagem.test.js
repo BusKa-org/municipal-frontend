@@ -55,3 +55,11 @@ describe('posição do ônibus', () => {
     expect(lerPosicaoRecente('v1')).toBeNull();
   });
 });
+
+it('tira do trajeto só as paradas sem aluno', () => {
+  const { semAsParadas } = require('./mapaDaViagem');
+  const pontos = [{ id: 'a' }, { id: 'b' }];
+  expect(semAsParadas(pontos, [])).toBe(pontos);
+  expect(semAsParadas(pontos, undefined)).toBe(pontos);
+  expect(semAsParadas(pontos, ['b'])).toEqual([{ id: 'a' }]);
+});

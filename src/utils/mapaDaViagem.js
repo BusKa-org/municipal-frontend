@@ -26,3 +26,10 @@ export const lerPosicaoRecente = (viagemId, agoraMs = Date.now()) => {
   if (!guardada || agoraMs - guardada.em > POSICAO_VALIDADE_MS) return null;
   return guardada.posicao;
 };
+
+// Instituição em que nenhum confirmado embarca nem desce: o ônibus não passa lá, e a parada sai do
+// mapa, do trajeto e da previsão.
+export const semAsParadas = (pontos, idsForaDoTrajeto) => {
+  if (!idsForaDoTrajeto || idsForaDoTrajeto.length === 0) return pontos;
+  return pontos.filter(ponto => !idsForaDoTrajeto.includes(ponto.id));
+};

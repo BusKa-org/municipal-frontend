@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   PanResponder,
@@ -18,7 +18,9 @@ import { motoristaService } from '../../services/motoristaService';
 import { alunoService } from '../../services';
 import { LocationMap, useRotaPlanejada, paradasRestantesPorProximidade } from '../../features/map/index';
 import { temDestaque } from '../../features/map/utils/marcadoresParadas';
-import { guardarParadas, guardarPosicaoDoOnibus, lerParadas, lerPosicaoRecente } from '../../utils/mapaDaViagem';
+import { guardarParadas, guardarPosicaoDoOnibus, lerParadas, lerPosicaoRecente, semAsParadas } from '../../utils/mapaDaViagem';
+import { escutarCompartilhamento, viagemCompartilhando } from '../../services/compartilharLocalizacao';
+import { travarZoomDaPagina } from '../../utils/travarZoomDaPagina';
 import DialogoConfirmacao from '../../components/DialogoConfirmacao';
 import { usePresencaViagem } from '../../hooks/usePresencaViagem';
 import { useABordo } from '../../hooks/useABordo';
@@ -101,10 +103,17 @@ const LocalizacaoOnibus: React.FC<Props> = ({ navigation, route }) => {
   const [posicaoMotorista, setPosicaoMotorista] = useState<LatLng | null>(posicaoInicial);
   const [loading, setLoading] = useState(posicaoInicial === null);
   const [distanciaMetros, setDistanciaMetros] = useState<number | null>(null);
-  const [pontosRota, setPontosRota] = useState<PontoFlatResponse[]>(
+  const [pontosDaRota, setPontosRota] = useState<PontoFlatResponse[]>(
     () => (lerParadas(rota?.id as string | undefined, viagem?.tipo as string | undefined) as PontoFlatResponse[] | undefined) ?? [],
   );
   const [proximoPonto, setProximoPonto] = useState<PontoFlatResponse | null>(null);
+  // Instituições sem aluno confirmado nesta viagem, vindas junto com a posição do ônibus.
+  const [semAluno, setSemAluno] = useState<string[]>([]);
+  const pontosRota = useMemo(
+    () => semAsParadas(pontosDaRota, semAluno) as PontoFlatResponse[],
+    [pontosDaRota, semAluno],
+  );
+  useEffect(() => travarZoomDaPagina(), []);
   // Paradas em que o motorista já chegou, vindas do backend junto com a posição do ônibus.
   const [visitados, setVisitados] = useState<string[]>([]);
   const [estadoOnibus, setEstadoOnibus] = useState<EstadoOnibus>('semSinal');
@@ -193,8 +202,15 @@ const LocalizacaoOnibus: React.FC<Props> = ({ navigation, route }) => {
     gpsSempre: true,
     aoDesci: cancelar,
   });
-  // A bordo o ônibus é desenhado na posição do próprio aluno e o ponto azul some.
-  const posicaoOnibusMapa = aBordo ? posicaoAluno : posicaoMotorista;
+  const [compartilhando, setCompartilhando] = useState(!!viagemId && viagemCompartilhando() === viagemId);
+  useEffect(
+    () => escutarCompartilhamento((atual) => setCompartilhando(!!viagemId && atual.viagemId === viagemId)),
+    [viagemId],
+  );
+  // A bordo, ou compartilhando, o ônibus é desenhado na posição do próprio aluno e o ponto azul some:
+  // a posição que volta do servidor chega atrasada e o ponto ficava separado do ônibus.
+  const noOnibus = aBordo || (compartilhando && !!posicaoAluno);
+  const posicaoOnibusMapa = noOnibus ? posicaoAluno : posicaoMotorista;
 
   // Rota planejada a partir da posicao do onibus que o servidor ja entrega. A posicao do aluno
   // nunca sai do aparelho, nem como origem do trajeto pedido ao servico de rotas.
@@ -237,6 +253,8 @@ const LocalizacaoOnibus: React.FC<Props> = ({ navigation, route }) => {
     try {
       const dados = await motoristaService.obterLocalizacao(viagemId, { semErro: true });
       const loc = dados as unknown as Record<string, number>;
+      const novosSemAluno = (dados as unknown as { pontos_sem_aluno?: string[] }).pontos_sem_aluno ?? [];
+      setSemAluno((atual) => (mesmaLista(atual, novosSemAluno) ? atual : novosSemAluno));
       // Viagem que ainda não começou, ou que ainda não tem GPS, responde 200 sem posição.
       if (typeof loc.latitude !== 'number' || typeof loc.longitude !== 'number') {
         setEstadoOnibus('semSinal');
@@ -293,7 +311,7 @@ const LocalizacaoOnibus: React.FC<Props> = ({ navigation, route }) => {
     );
   }
 
-  const estadoExibido: EstadoOnibus = aBordo ? 'aBordo' : estadoOnibus;
+  const estadoExibido: EstadoOnibus = noOnibus ? 'aBordo' : estadoOnibus;
   const etaParaOnibus =
     distanciaMetros != null ? etaMinutos(distanciaMetros) : null;
   const etaParaProximoPonto =
@@ -324,7 +342,7 @@ const LocalizacaoOnibus: React.FC<Props> = ({ navigation, route }) => {
             proximaParadaId={
               proximoPonto ? ((proximoPonto as Record<string, unknown>).id as string) : null
             }
-            posicaoAluno={aBordo ? null : posicaoAluno}
+            posicaoAluno={noOnibus ? null : posicaoAluno}
             rotaCoordenadas={rotaPlanejada}
             margemSuperior={alturaCabecalho}
             margemInferior={alturaPainel}
@@ -461,7 +479,7 @@ const LocalizacaoOnibus: React.FC<Props> = ({ navigation, route }) => {
         )}
 
         {/* Distance & ETA to the bus */}
-        {aBordo ? null : (
+        {noOnibus ? null : (
         <View style={styles.infoRow}>
           <View
             style={styles.infoItem}

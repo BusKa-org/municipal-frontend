@@ -77,7 +77,7 @@ const PresencaDaViagem: React.FC<{ viagem: ViagemAgendaUI; onMudou: (confirmada:
   viagem,
   onMudou,
 }) => {
-  const { confirmada, salvando, confirmar, cancelar, alterar, linhaPontos, folhaProps } = usePresencaViagem(
+  const { confirmada, salvando, confirmar, cancelar, alterar, nomesPontos, folhaProps } = usePresencaViagem(
     viagem,
     !!viagem.status_confirmacao,
     onMudou,
@@ -87,7 +87,7 @@ const PresencaDaViagem: React.FC<{ viagem: ViagemAgendaUI; onMudou: (confirmada:
 
   return (
     <>
-      {confirmada ? <LinhaDosPontos texto={linhaPontos} onAlterar={alterar} /> : null}
+      {confirmada ? <LinhaDosPontos {...nomesPontos} onAlterar={alterar} /> : null}
       {travada ? (
         <Text style={styles.presencaTravada}>Presença confirmada</Text>
       ) : (

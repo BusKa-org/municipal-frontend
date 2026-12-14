@@ -9,16 +9,21 @@ import { ActivityIndicator, Platform, StyleSheet, Text, TouchableOpacity, View }
 import { useIsFocused } from '@react-navigation/native';
 import { borderRadius, colors, spacing, textStyles } from '../theme';
 import DialogoConfirmacao from './DialogoConfirmacao';
+import FolhaMotivos from './FolhaMotivos';
+import { IconNames } from './Icon';
+import { registrarAcao } from '../utils/telemetriaFila';
 import { useToast } from './Toast';
 import {
   buscarEstado,
   escutarCompartilhamento,
   estadoDaSessao,
   iniciarCompartilhamento,
+  marcarChegada,
   motivoDaParada,
   pararCompartilhamento,
   pedirLocalizacao,
   responderChegada,
+  viagemEmQueChegou,
 } from '../services/compartilharLocalizacao';
 import type { EstadoColaborativo } from '../services/compartilharLocalizacao';
 import { avisoSemCompartilhamento, mensagemDoPedido } from '../utils/colaborativa';
@@ -47,6 +52,12 @@ const CompartilharLocalizacao: React.FC<Props> = ({ viagemId, compacto = false, 
   const [perguntandoChegada, setPerguntandoChegada] = useState(false);
   const [dialogo, setDialogo] = useState(false);
   const [ocupado, setOcupado] = useState(false);
+  const [perguntandoMotivo, setPerguntandoMotivo] = useState(false);
+  const [chegou, setChegou] = useState(false);
+
+  useEffect(() => {
+    viagemEmQueChegou().then((id) => setChegou(!!viagemId && id === viagemId));
+  }, [viagemId, euCompartilho]);
 
   const buscar = useCallback(async () => {
     if (!viagemId) return;
@@ -85,6 +96,7 @@ const CompartilharLocalizacao: React.FC<Props> = ({ viagemId, compacto = false, 
 
   if (!ligado || !viagemId || !estado || !estado.ativa) return null;
   if (!estado.pode_compartilhar && !euCompartilho) return null;
+  if (chegou && !euCompartilho) return null;
 
   const total = estado.compartilhando ?? 0;
   const aviso = euCompartilho ? '' : avisoSemCompartilhamento(estado);
@@ -114,6 +126,17 @@ const CompartilharLocalizacao: React.FC<Props> = ({ viagemId, compacto = false, 
       setOcupado(false);
       buscar();
     }
+    // Para primeiro (a posição deixa de sair) e só depois pergunta por quê.
+    setPerguntandoMotivo(true);
+  };
+
+  const escolherMotivo = (motivo: 'chegou' | 'desceu_antes' | 'outro') => {
+    setPerguntandoMotivo(false);
+    registrarAcao('compartilhar_parar', { motivo });
+    if (motivo !== 'chegou') return;
+    marcarChegada(viagemId);
+    setChegou(true);
+    toast.success('Que bom que você chegou. Obrigado por compartilhar.');
   };
 
   const pedir = async () => {
@@ -141,6 +164,18 @@ const CompartilharLocalizacao: React.FC<Props> = ({ viagemId, compacto = false, 
 
   const dialogos = (
     <>
+      <FolhaMotivos
+        visible={perguntandoMotivo}
+        titulo="Por que você parou?"
+        resumo="Você já parou de compartilhar."
+        onCancelar={() => setPerguntandoMotivo(false)}
+        opcoes={[
+          { texto: 'Cheguei ao meu destino', icone: IconNames.checkCircle, onPress: () => escolherMotivo('chegou') },
+          { texto: 'Desci antes do destino', icone: IconNames.location, onPress: () => escolherMotivo('desceu_antes') },
+          { texto: 'Outro motivo', icone: IconNames.bus, onPress: () => escolherMotivo('outro') },
+        ]}
+      />
+
       <DialogoConfirmacao
         visible={dialogo}
         titulo="Você está dentro do ônibus?"
@@ -181,7 +216,7 @@ const CompartilharLocalizacao: React.FC<Props> = ({ viagemId, compacto = false, 
             disabled={ocupado}
             accessibilityRole="button"
             accessibilityLabel="Você está compartilhando o ônibus. Toque para parar.">
-            {ocupado ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.textoBotao}>Compartilhando o ônibus. Parar</Text>}
+            {ocupado ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.textoBotao}>Parar de compartilhar</Text>}
           </TouchableOpacity>
         ) : (
           <TouchableOpacity

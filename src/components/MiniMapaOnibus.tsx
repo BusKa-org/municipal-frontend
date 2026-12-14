@@ -3,10 +3,10 @@
  * interação. Busca a posição a cada 15 s no mesmo endpoint da tela
  * LocalizacaoOnibus. Tocar no mapa chama onPress.
  */
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useIsFocused } from '@react-navigation/native';
-import { guardarParadas, guardarPosicaoDoOnibus, lerParadas, lerPosicaoRecente } from '../utils/mapaDaViagem';
+import { guardarParadas, guardarPosicaoDoOnibus, lerParadas, lerPosicaoRecente, semAsParadas } from '../utils/mapaDaViagem';
 import DialogoConfirmacao from './DialogoConfirmacao';
 import { useABordo } from '../hooks/useABordo';
 import { colors, spacing, textStyles } from '../theme';
@@ -47,10 +47,15 @@ const MiniMapaOnibus = ({
   onPress,
 }: Props) => {
   // Abre com o que a tela grande do mapa acabou de buscar, se for recente, e atualiza por trás.
-  const [pontos, setPontos] = useState<PontoFlatResponse[]>(
+  const [pontosDaRota, setPontos] = useState<PontoFlatResponse[]>(
     () => (lerParadas(rotaId, sentido) as PontoFlatResponse[] | undefined) ?? [],
   );
   const [posicao, setPosicao] = useState<LatLng | null>(() => lerPosicaoRecente(viagemId));
+  const [semAluno, setSemAluno] = useState<string[]>([]);
+  const pontos = useMemo(
+    () => semAsParadas(pontosDaRota, semAluno) as PontoFlatResponse[],
+    [pontosDaRota, semAluno],
+  );
   const emFoco = useIsFocused();
   const { aBordo, posicaoAluno, dialogoProps } = useABordo({
     viagemId,
@@ -92,6 +97,8 @@ const MiniMapaOnibus = ({
     const buscar = async () => {
       try {
         const dados = (await motoristaService.obterLocalizacao(viagemId, { semErro: true })) as unknown as Record<string, number>;
+        const fora = (dados as unknown as { pontos_sem_aluno?: string[] }).pontos_sem_aluno;
+        if (ativo && fora) setSemAluno(fora);
         const valida = typeof dados.latitude === 'number' && typeof dados.longitude === 'number';
         if (ativo && valida) {
           const nova = { latitude: dados.latitude, longitude: dados.longitude };

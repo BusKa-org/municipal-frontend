@@ -54,6 +54,11 @@ try {
 
 // Sessão gravada no aparelho para sobreviver ao app ser morto pelo sistema.
 const CHAVE_SESSAO_SALVA = 'compartilhamento_em_andamento';
+// Viagem em que o aluno disse (ou o app percebeu) que chegou: o botão de compartilhar some nela.
+const CHAVE_CHEGADA = 'chegou_na_viagem';
+
+export const marcarChegada = (viagemId: string) => Storage.setItem(CHAVE_CHEGADA, viagemId);
+export const viagemEmQueChegou = (): Promise<string | null> => Storage.getItem(CHAVE_CHEGADA);
 
 let sessao: Sessao | null = null;
 let ultimaLeitura: Leitura | null = null;
@@ -199,6 +204,7 @@ export async function pararCompartilhamento(
   sessao = null;
   Storage.removeItem(CHAVE_SESSAO_SALVA);
   motivoDaUltimaParada = motivo;
+  if (motivo === 'chegada') marcarChegada(atual.viagemId);
   clearInterval(atual.temporizador);
   if (atual.prazoDaResposta) clearTimeout(atual.prazoDaResposta);
   if (atual.observador != null && Geolocation) Geolocation.clearWatch(atual.observador);
