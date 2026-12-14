@@ -271,7 +271,7 @@ const CriarConta = ({navigation}) => {
       newErrors.dataNascimento = 'Data de nascimento inválida.';
     }
 
-    // Na demo o responsável é dispensado. Com a chave desligada o backend exige e o erro volta no campo.
+    // Quem decide se o responsável é obrigatório é o servidor: se for, o erro volta neste campo.
     if (age !== null && age < 18 && emailResponsavel.trim()) {
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailResponsavel)) {
         newErrors.emailResponsavel = 'E-mail do responsável inválido.';
@@ -977,7 +977,7 @@ const CriarConta = ({navigation}) => {
                     <View style={styles.minorBanner}>
                       <Icon name="family-restroom" size="md" color={colors.warning.dark} />
                       <Text style={styles.minorBannerText}>
-                        Nesta versão de testes o e-mail do responsável é opcional.
+                        Por ser menor de 18 anos, informe o e-mail de um responsável legal. Se a autorização for necessária, enviamos o pedido para ele.
                       </Text>
                     </View>
 
