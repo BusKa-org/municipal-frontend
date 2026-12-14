@@ -72,6 +72,8 @@ const CriarConta = ({navigation}) => {
   // Date of birth and guardian
   const [dataNascimento, setDataNascimento] = useState('');
   const [emailResponsavel, setEmailResponsavel] = useState('');
+  // O campo do responsável só aparece se o servidor disser que ele é obrigatório (fora da demo).
+  const [pedirResponsavel, setPedirResponsavel] = useState(false);
 
   const isMinor = calcAge(dataNascimento) !== null && calcAge(dataNascimento) < 18;
 
@@ -204,6 +206,10 @@ const CriarConta = ({navigation}) => {
     clearFieldError('instituicaoId');
     closeInstitutionModal();
   };
+
+  useEffect(() => {
+    if (errors.emailResponsavel) setPedirResponsavel(true);
+  }, [errors.emailResponsavel]);
 
   const clearFieldError = field => {
     if (errors[field]) {
@@ -974,7 +980,7 @@ const CriarConta = ({navigation}) => {
                 </View>
                 {renderFieldError('dataNascimento')}
 
-                {isMinor && (
+                {isMinor && pedirResponsavel && (
                   <>
                     <View style={styles.minorBanner}>
                       <Icon name="family-restroom" size="md" color={colors.warning.dark} />
