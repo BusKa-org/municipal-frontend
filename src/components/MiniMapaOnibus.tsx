@@ -92,7 +92,7 @@ const MiniMapaOnibus = ({
   useEffect(() => {
     // Só aluno confirmado vê o ônibus: sem confirmar, o servidor responde 403 e a espera enganaria.
     // Fora de foco (a tela grande do mapa aberta por cima) a consulta para: ela já pede a mesma coisa.
-    if (!viagemId || aBordo || !confirmada || !emFoco) return;
+    if (!viagemId || !confirmada || !emFoco) return;
     let ativo = true;
     const buscar = async () => {
       try {
@@ -110,7 +110,8 @@ const MiniMapaOnibus = ({
       }
     };
     buscar();
-    const intervalo = setInterval(buscar, INTERVALO_MS);
+    // A bordo basta uma consulta, pelas paradas fora do trajeto: a posição vem do GPS do aluno.
+    const intervalo = aBordo ? undefined : setInterval(buscar, INTERVALO_MS);
     return () => {
       ativo = false;
       clearInterval(intervalo);

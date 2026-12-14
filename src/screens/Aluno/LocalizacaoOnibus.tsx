@@ -280,10 +280,11 @@ const LocalizacaoOnibus: React.FC<Props> = ({ navigation, route }) => {
     }
   }, [viagemId]);
 
-  // A bordo a posição vem do GPS local e o polling do motorista para (economiza requisições).
+  // A bordo a posição vem do GPS local e o polling do motorista para (economiza requisições). Uma
+  // consulta ainda sai, pelas paradas fora do trajeto.
   useEffect(() => {
-    if (aBordo) return;
     buscarLocalizacao();
+    if (aBordo) return;
     const interval = setInterval(buscarLocalizacao, 5_000);
     return () => clearInterval(interval);
   }, [buscarLocalizacao, aBordo]);
