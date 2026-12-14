@@ -271,10 +271,9 @@ const CriarConta = ({navigation}) => {
       newErrors.dataNascimento = 'Data de nascimento inválida.';
     }
 
-    if (age !== null && age < 18) {
-      if (!emailResponsavel.trim()) {
-        newErrors.emailResponsavel = 'E-mail do responsável é obrigatório para menores de 18 anos.';
-      } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailResponsavel)) {
+    // Na demo o responsável é dispensado. Com a chave desligada o backend exige e o erro volta no campo.
+    if (age !== null && age < 18 && emailResponsavel.trim()) {
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailResponsavel)) {
         newErrors.emailResponsavel = 'E-mail do responsável inválido.';
       }
     }
@@ -383,7 +382,7 @@ const CriarConta = ({navigation}) => {
         telefone: telefone ? telefone.replace(/\D/g, '') : undefined,
         instituicao_id: instituicaoId || undefined,
         data_nascimento: isoDate,
-        email_responsavel: minor ? emailResponsavel.trim().toLowerCase() : undefined,
+        email_responsavel: minor && emailResponsavel.trim() ? emailResponsavel.trim().toLowerCase() : undefined,
         endereco_casa: {
           logradouro: logradouro.trim(),
           numero: numero.trim(),
@@ -396,7 +395,9 @@ const CriarConta = ({navigation}) => {
       });
 
       if (result.success) {
-        if (minor) {
+        if (minor && result.data?.status === 'ACTIVE') {
+          navigation.navigate('Login', { message: 'Cadastro concluído. Entre com o seu e-mail e senha.' });
+        } else if (minor) {
           navigation.navigate('Login', {
             message: `Um e-mail foi enviado para ${emailResponsavel.trim()}. Após a confirmação do responsável, seu cadastro será analisado pelo gestor.`,
           });
@@ -976,11 +977,11 @@ const CriarConta = ({navigation}) => {
                     <View style={styles.minorBanner}>
                       <Icon name="family-restroom" size="md" color={colors.warning.dark} />
                       <Text style={styles.minorBannerText}>
-                        Por ser menor de 18 anos, é necessária a autorização de um responsável legal.
+                        Nesta versão de testes o e-mail do responsável é opcional.
                       </Text>
                     </View>
 
-                    <Text style={styles.label}>E-mail do responsável *</Text>
+                    <Text style={styles.label}>E-mail do responsável</Text>
                     <View
                       style={[
                         styles.inputWrapper,
