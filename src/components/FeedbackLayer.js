@@ -2,7 +2,7 @@
  * Botão de feedback, janela de envio e aviso beta. Uma única instância, montada
  * por App.tsx só com usuário logado.
  */
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useSyncExternalStore } from 'react';
 import FeedbackAcesso from './FeedbackAcesso';
 import BetaNoticeModal from './BetaNoticeModal';
 import { useAuth } from '../contexts/AuthContext';
@@ -10,6 +10,10 @@ import { Storage } from '../utils/storage';
 import { betaNoticeKey, shouldShowBetaNotice } from '../utils/feedback';
 import { useRecurso } from '../hooks/useRecurso';
 import { BETA_TESTER, LOCALIZACAO_COLABORATIVA } from '../utils/recursosStore';
+import { assinarRotaAtual, lerRotaAtual } from '../navigation/rotaAtual';
+
+// Telas de acompanhamento, de quem não está testando o app: sem botão nem aviso de beta-tester.
+const SEM_FEEDBACK = ['PainelDemo'];
 
 const FeedbackLayer = () => {
   const { user } = useAuth();
@@ -19,6 +23,7 @@ const FeedbackLayer = () => {
   const comPosicaoDoOnibus = useRecurso(LOCALIZACAO_COLABORATIVA);
 
   const userId = user?.id;
+  const rota = useSyncExternalStore(assinarRotaAtual, lerRotaAtual);
 
   useEffect(() => {
     if (!userId) return;
@@ -47,7 +52,7 @@ const FeedbackLayer = () => {
     }
   };
 
-  if (!betaLigado) return null;
+  if (!betaLigado || SEM_FEEDBACK.includes(rota)) return null;
 
   return (
     <>
