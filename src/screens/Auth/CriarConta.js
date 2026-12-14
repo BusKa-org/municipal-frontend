@@ -452,10 +452,12 @@ const CriarConta = ({navigation}) => {
     const backendFieldMapping = {
       password: 'senha',
       instituicao_id: 'instituicaoId',
+      email_responsavel: 'emailResponsavel',
     };
 
     const validFormFields = [
       'nome',
+      'emailResponsavel',
       'email',
       'cpf',
       'telefone',
