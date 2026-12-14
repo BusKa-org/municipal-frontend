@@ -8,14 +8,22 @@ import Icon, { IconNames } from '../../components/Icon';
 import { borderRadius, colors, shadows, spacing, textStyles } from '../../theme';
 import { buscarPainel } from '../../services/painelService';
 import type { PainelDados, PainelFiltro } from '../../services/painelService';
-import { ehHoje, tempoRelativo } from '../../utils/tempoRelativo';
+import { tempoRelativo } from '../../utils/tempoRelativo';
 import { Opcoes, estilos } from './painel/comum';
 import VisaoGeral from './painel/VisaoGeral';
 import Tecnico from './painel/Tecnico';
 
 const RELER_MS = 60_000;
+// Com o ônibus rodando o mapa precisa andar.
+const RELER_EM_VIAGEM_MS = 15_000;
 
-const Indicador = ({ icone, cor, valor, sufixo, rotulo, progresso }: { icone: string; cor: string; valor: number; sufixo?: string; rotulo: string; progresso?: number }) => (
+// "+2 que ontem", "igual a ontem".
+const contraOntem = (hoje: number, ontem: number) => {
+  if (hoje === ontem) return 'igual a ontem';
+  return `${hoje > ontem ? '+' : ''}${hoje - ontem} que ontem`;
+};
+
+const Indicador = ({ icone, cor, valor, sufixo, rotulo, progresso, variacao }: { icone: string; cor: string; valor: number; sufixo?: string; rotulo: string; progresso?: number; variacao?: string }) => (
   <View style={styles.indicador} accessible accessibilityLabel={`${rotulo}: ${valor} ${sufixo ?? ''}`}>
     <View style={[styles.indicadorIcone, { backgroundColor: cor }]}>
       <Icon name={icone} size="lg" color="#FFFFFF" style={undefined} />
@@ -26,6 +34,7 @@ const Indicador = ({ icone, cor, valor, sufixo, rotulo, progresso }: { icone: st
         <Text style={styles.indicadorValor}>{valor}</Text>
         {sufixo ? <Text style={styles.indicadorSufixo}>{sufixo}</Text> : null}
       </View>
+      {variacao ? <Text style={estilos.detalhe}>{variacao}</Text> : null}
       {progresso !== undefined ? (
         <View style={styles.trilho}>
           <View style={[styles.barra, { width: `${progresso}%` }]} />
@@ -63,11 +72,12 @@ const PainelDemo = ({ navigation }: { navigation: { navigate: (tela: string) => 
     }
   }, [filtro]);
 
+  const emViagem = dados?.mapa?.status === 'EM_ANDAMENTO';
   useEffect(() => {
     carregar();
-    const intervalo = setInterval(carregar, RELER_MS);
+    const intervalo = setInterval(carregar, emViagem ? RELER_EM_VIAGEM_MS : RELER_MS);
     return () => clearInterval(intervalo);
-  }, [carregar]);
+  }, [carregar, emViagem]);
 
   const topo = (
     <View style={styles.topo}>
@@ -121,9 +131,9 @@ const PainelDemo = ({ navigation }: { navigation: { navigate: (tela: string) => 
       <View style={[styles.largura, styles.conteudo]}>
         <View style={styles.indicadores}>
           <Indicador icone={IconNames.send} cor={colors.solid.blue} rotulo="Convites aceitos" valor={aceitos} sufixo={`de ${convidados}`} progresso={convidados ? (aceitos / convidados) * 100 : 0} />
-          <Indicador icone={IconNames.group} cor={colors.solid.teal} rotulo="Contas de aluno" valor={dados.alunos.length} />
-          <Indicador icone={IconNames.checkCircle} cor={colors.solid.green} rotulo="Usaram hoje" valor={dados.alunos.filter((a) => ehHoje(a.ultimo_uso)).length} />
-          <Indicador icone={IconNames.chat} cor={colors.solid.amber} rotulo="Relatos" valor={dados.relatos.length} />
+          <Indicador icone={IconNames.group} cor={colors.solid.teal} rotulo="Contas de aluno" valor={dados.alunos.length} variacao={dados.comparacao.contas_hoje ? `+${dados.comparacao.contas_hoje} hoje` : 'nenhuma nova hoje'} />
+          <Indicador icone={IconNames.checkCircle} cor={colors.solid.green} rotulo="Usaram hoje" valor={dados.comparacao.usaram_hoje} variacao={contraOntem(dados.comparacao.usaram_hoje, dados.comparacao.usaram_ontem)} />
+          <Indicador icone={IconNames.chat} cor={colors.solid.amber} rotulo="Relatos hoje" valor={dados.comparacao.relatos_hoje} variacao={contraOntem(dados.comparacao.relatos_hoje, dados.comparacao.relatos_ontem)} />
         </View>
 
         <View style={styles.filtros}>

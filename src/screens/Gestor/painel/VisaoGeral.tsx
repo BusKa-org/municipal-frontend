@@ -5,6 +5,7 @@ import { borderRadius, colors, spacing, textStyles } from '../../../theme';
 import { buscarCaptura } from '../../../services/painelService';
 import type { PainelDados, PainelRelato } from '../../../services/painelService';
 import { ehHoje, tempoRelativo } from '../../../utils/tempoRelativo';
+import { Atencao, Funil, MapaDaViagem } from './Momento';
 import { Cartao, Celula, Coluna, ONDE, Opcoes, Pessoa, Selo, Tabela, Tom, estilos } from './comum';
 
 const SITUACOES: Record<string, { texto: string; tom: Tom }> = {
@@ -96,8 +97,11 @@ const VisaoGeral = ({ dados, duasColunas, estreito, aoFiltrarAluno }: Props) => 
   }
 
   return (
-    <View style={[estilos.colunas, !duasColunas && estilos.empilhado]}>
+    <View style={estilos.cheia}>
+      <Atencao avisos={dados.atencao} />
+      <View style={[estilos.colunas, !duasColunas && estilos.empilhado]}>
       <View style={duasColunas ? estilos.principal : estilos.cheia}>
+        <MapaDaViagem mapa={dados.mapa} />
         <Cartao titulo="Viagens de hoje">
           <Tabela colunas={colunasDeViagens} linhas={dados.viagens} chave={(v) => `${v.horario}-${v.rota}`} vazio="Nenhuma viagem hoje." />
           <Text style={estilos.detalhe}>Conf.: confirmaram presença. Comp.: compartilharam a posição. Mapa: abriram o mapa.</Text>
@@ -153,6 +157,7 @@ const VisaoGeral = ({ dados, duasColunas, estreito, aoFiltrarAluno }: Props) => 
         </Cartao>
       </View>
       <View style={duasColunas ? estilos.lateral : estilos.cheia}>
+        <Funil passos={dados.funil} />
         <Cartao titulo={`Relatos (${dados.relatos.length})`}>
           <ScrollView style={local.relatos} nestedScrollEnabled>
             {dados.relatos.length === 0 ? <Text style={estilos.vazio}>Nenhum relato com esse filtro.</Text> : null}
@@ -161,6 +166,7 @@ const VisaoGeral = ({ dados, duasColunas, estreito, aoFiltrarAluno }: Props) => 
             ))}
           </ScrollView>
         </Cartao>
+      </View>
       </View>
     </View>
   );

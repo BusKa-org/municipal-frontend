@@ -48,6 +48,17 @@ export type PainelTecnico = {
 };
 export type PainelDados = {
   gerado_em: string;
+  atencao: { nivel: 'alto' | 'medio'; texto: string }[];
+  mapa: {
+    horario: string;
+    rota: string;
+    status: string;
+    compartilhando_agora: number;
+    onibus: { latitude: number; longitude: number; atualizado_em: string } | null;
+    paradas: { id: string; apelido: string; latitude: number; longitude: number; visitado: boolean }[];
+  } | null;
+  funil: { passo: string; total: number }[];
+  comparacao: { usaram_hoje: number; usaram_ontem: number; contas_hoje: number; relatos_hoje: number; relatos_ontem: number };
   convites: { contagem: Record<string, number>; aguardando: { nome: string; enviado_em: string | null }[] };
   alunos: PainelAluno[];
   viagens: PainelViagem[];
